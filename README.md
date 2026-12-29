@@ -18,6 +18,9 @@ uv pip install --python .venv/bin/python -r requirements.txt pytest
 
 ## Deploy
 
+Pushing to `main` redeploys the app automatically; the script below is only needed for a new setup or to
+update variables.
+
 ```sh
 ./scripts/deploy.sh
 ```
