@@ -303,6 +303,12 @@ class Database:
         with self.connect() as con:
             return con.execute("UPDATE leads SET status='new' WHERE status='unconfirmed'").rowcount
 
+    def requeue_run(self, run_id: int) -> int:
+        """Put the delivered leads a run found back in line for the next email. Costs no credits."""
+        with self.connect() as con:
+            return con.execute("UPDATE leads SET status='new', delivered_at='' WHERE run_id=? AND status='delivered'",
+                               (run_id,)).rowcount
+
     def mark_delivered(self, apollo_ids: list[str]) -> None:
         with self.connect() as con:
             con.executemany("UPDATE leads SET status='delivered', delivered_at=? WHERE apollo_id=?",

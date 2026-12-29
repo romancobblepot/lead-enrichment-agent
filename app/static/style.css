@@ -208,3 +208,4 @@ header .signout:hover { color:var(--ink); }
   .topics a { padding:10px 8px; }
 }
 @media (max-width:520px) { .recipient { grid-template-columns:minmax(0, 1fr) 90px auto; gap:6px; } }
+.resend { align-items:center; margin-bottom:16px; }

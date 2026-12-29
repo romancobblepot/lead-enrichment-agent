@@ -770,6 +770,21 @@ def test_run_history_filters_and_pages(web):
     assert "status=success" in link and "per=50" in link
 
 
+def test_a_runs_delivered_leads_can_be_sent_again(web):
+    c, db = web
+    token = sign_in(c)
+    with db.connect() as con:
+        con.execute("INSERT INTO runs (mode, trigger, status, started_at) VALUES ('full', 'manual', 'success', '2026-01-01')")
+        for i, (status, run) in enumerate((("delivered", 1), ("delivered", 1), ("excluded", 1), ("delivered", 2))):
+            con.execute("INSERT INTO leads (apollo_id, status, segment, run_id, found_at) VALUES (?, ?, 's', ?, '2026-01-01')",
+                        (str(i), status, run))
+    assert "Send these leads again" in c.get("/runs/1").text
+    assert c.post("/runs/1/requeue", data={"csrf": "wrong"}).status_code == 403
+    done = c.post("/runs/1/requeue", data={"csrf": token}).text
+    assert "2 leads will be included in the next email" in done and "Send these leads again" not in done
+    assert db.counts() == {"new": 2, "excluded": 1, "delivered": 1}
+
+
 # regressions from the independent requirements review
 def test_dead_gmail_token_stops_before_any_credit(env):
     db, apollo, mailer, pipeline = env

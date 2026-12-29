@@ -201,7 +201,8 @@ def build_app(config: Config | None = None, apollo_factory=None, mailer_factory=
         found = db.run(run_id)
         if not found:
             raise HTTPException(404)
-        return page(request, "run.html", run=found, events=db.events(run_id))
+        return page(request, "run.html", run=found, events=db.events(run_id),
+                    delivered=db.count_leads(run_id=run_id, status="delivered"))
 
     def date_window(shown: dict) -> tuple[dict, str]:
         """(since/until, problem) for the Found or Started box; tidies `shown` to match."""
@@ -298,6 +299,10 @@ def build_app(config: Config | None = None, apollo_factory=None, mailer_factory=
     @app.post("/requeue", dependencies=[Depends(csrf)])
     def requeue():
         return back("/", f"{db.requeue_unconfirmed()} leads will be included in the next email.")
+
+    @app.post("/runs/{run_id}/requeue", dependencies=[Depends(csrf)])
+    def requeue_run(run_id: int):
+        return back(f"/runs/{run_id}", f"{db.requeue_run(run_id)} leads will be included in the next email.")
 
     @app.post("/leads/outcome", dependencies=[Depends(csrf)])
     def outcome(apollo_id: str = Form(...), value: str = Form(""), came_from: str = Form("", alias="back")):
