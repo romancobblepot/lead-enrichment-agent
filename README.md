@@ -1,4 +1,4 @@
-# Lead enrichment agent
+# Lead Enrichment Agent
 
 Finds US health practitioners and supplement businesses in Apollo, scores them against weighted criteria,
 enriches only the best, and emails a spreadsheet every two weeks.
