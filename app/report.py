@@ -45,11 +45,10 @@ def render(leads: list[dict], priority_state: str, app_url: str = "", sender_nam
     s = summarise(leads, priority_state)
     text = _text(s, priority_state, app_url, sender_email)
     rich = _html(s, priority_state, app_url, sender_email)
-    signature = [line for line in (sender_name, sender_email) if line]
-    if signature:
-        text += "\n" + "\n".join(signature) + "\n"
-        lines = "<br>".join(html.escape(line) for line in signature)
-        rich = rich.removesuffix("</div>") + f'<p style="margin:24px 0 0;font-size:14px;line-height:1.6">{lines}</p></div>'
+    outro = ["Have a great day."] + (["Best,", sender_name] if sender_name else [])
+    text += "\n" + "\n".join(outro) + "\n"
+    lines = "<br>".join(html.escape(line) for line in outro)
+    rich = rich.removesuffix("</div>") + f'<p style="margin:24px 0 0;font-size:14px;line-height:1.6">{lines}</p></div>'
     return text, rich
 
 

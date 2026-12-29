@@ -12,12 +12,13 @@
 {% endif %}
 <section class="card">
   <h2>Summary</h2>
-  <dl>{% for k, v in run.stats.items() %}<dt>{{ k|replace('_', ' ') }}</dt><dd>{{ v }}</dd>{% endfor %}</dl>
+  <dl>{% for k, v in run.stats.items() %}<dt>{{ k|replace('_', ' ')|capitalize }}</dt>
+    <dd>{% if v is mapping %}<ul class="tally">{% for name, count in v.items() %}<li>{{ name|capitalize if name[0].islower() else name }} <b>{{ count }}</b></li>{% endfor %}</ul>{% else %}{{ v }}{% endif %}</dd>{% endfor %}</dl>
 </section>
 <section class="card scroll">
   <h2>Log</h2>
   <table><tr><th>Time (UTC)</th><th>Step</th><th>Message</th></tr>
-  {% for e in events %}<tr class="{{ e.level }}"><td>{{ e.at[11:19] }}</td><td>{{ e.step }}</td><td>{{ e.message }}</td></tr>{% endfor %}
+  {% for e in events %}<tr class="level-{{ e.level }}"><td>{{ e.at[11:19] }}</td><td>{{ e.step }}</td><td>{{ e.message }}</td></tr>{% endfor %}
   </table>
 </section>
 {% endblock %}

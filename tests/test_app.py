@@ -454,8 +454,8 @@ def test_lead_email_summary_counts_and_escapes():
     assert "max-width:620px;margin:0 auto" in rich
     assert "Open the lead app" not in rich and "password" not in rich
     signed_text, signed = report.render(leads, "Arizona", "https://app.example", "Sam <Sender>", "sam@example.com")
-    assert "contact me at sam@example.com ASAP" in signed_text and signed_text.endswith("Sam <Sender>\nsam@example.com\n")
-    assert "Sam &lt;Sender&gt;<br>sam@example.com</p></div>" in signed and "password that has been provided" in signed
+    assert "contact me at sam@example.com ASAP" in signed_text and signed_text.endswith("Have a great day.\nBest,\nSam <Sender>\n")
+    assert "Have a great day.<br>Best,<br>Sam &lt;Sender&gt;</p></div>" in signed and "password that has been provided" in signed
     from app.mailer import html_body
     assert html_body(linked_text, "https://app.example", linked).count(">Open the lead app<") == 1
     assert "8 new leads" in text and "<img" not in rich and "&lt;img" in rich and "N6" not in rich
@@ -783,6 +783,18 @@ def test_a_runs_delivered_leads_can_be_sent_again(web):
     done = c.post("/runs/1/requeue", data={"csrf": token}).text
     assert "2 leads will be included in the next email" in done and "Send these leads again" not in done
     assert db.counts() == {"new": 2, "excluded": 1, "delivered": 1}
+
+
+def test_run_log_rows_do_not_borrow_the_info_icon_style(web):
+    c, db = web
+    sign_in(c)
+    with db.connect() as con:
+        con.execute("INSERT INTO runs (mode, trigger, status, started_at, stats) VALUES ('preview', 'manual', 'success', "
+                    "'2026-01-01', ?)", (json.dumps({"by_segment": {"Chiropractors": 3}}),))
+        con.execute("INSERT INTO run_events (run_id, at, step, level, message) VALUES (1, '2026-01-01T09:00:00', 'search', 'info', 'hi')")
+    text = c.get("/runs/1").text
+    assert '<tr class="level-info">' in text and '<tr class="info">' not in text
+    assert "Chiropractors <b>3</b>" in text and "{&#39;" not in text
 
 
 # regressions from the independent requirements review

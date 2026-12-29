@@ -52,7 +52,7 @@ button.danger { color:var(--bad); }
   color:var(--muted); background:color-mix(in srgb, currentColor 12%, transparent); }
 .tag.success, .tag.delivered { color:var(--accent); } .tag.failed, .tag.excluded { color:var(--bad); }
 .tag.warning, .tag.interrupted { color:var(--warn); }
-tr.warning { color:var(--warn); } tr.error, .error { color:var(--bad); }
+tr.level-warning { color:var(--warn); } tr.level-error, .error { color:var(--bad); }
 .outlook { margin:12px 0; padding:12px 16px; border:1px solid var(--line); border-radius:8px; background:var(--bg); }
 .outlook p { margin:4px 0; }
 #forecast.stale { opacity:.45; }
@@ -209,3 +209,6 @@ header .signout:hover { color:var(--ink); }
 }
 @media (max-width:520px) { .recipient { grid-template-columns:minmax(0, 1fr) 90px auto; gap:6px; } }
 .resend { align-items:center; margin-bottom:16px; }
+.tally { display:flex; flex-wrap:wrap; gap:6px; list-style:none; margin:0; padding:0; }
+.tally li { padding:2px 10px; border:1px solid var(--line); border-radius:6px; }
+.tally b { margin-left:4px; font-weight:600; }
