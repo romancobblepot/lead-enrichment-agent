@@ -828,6 +828,7 @@ def test_leads_filters_take_several_values_each(web):
     assert len(names("state=&status=")) == 4
     page = c.get("/leads?" + two).text
     assert page.count(">Deselect all</button>") == 3
+    assert 'value="delivered"' in page and 'name="status" value="new"' not in page
     assert "2 selected" in page and "/leads.csv?state=Arizona&amp;state=Texas" in page
     csv = c.get("/leads.csv?" + two).text
     assert "Person1" in csv and "Person2" not in csv

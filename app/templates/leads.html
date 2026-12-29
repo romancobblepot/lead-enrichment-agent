@@ -12,7 +12,7 @@
   <label>Search <input name="q" value="{{ f.q }}"></label>
   {{ multi('state', 'State', states, f.state) }}
   {{ multi('segment', 'Segment', segments, f.segment) }}
-  {{ multi('status', 'Status', ['new', 'delivered', 'excluded', 'unconfirmed'], f.status) }}
+  {{ multi('status', 'Status', ['delivered', 'excluded', 'unconfirmed'], f.status) }}
   <label>Found <select name="period" id="period">{% for value, label in periods.items() %}<option value="{{ value }}" {{ 'selected' if value == f.period }}>{{ label }}</option>{% endfor %}</select></label>
   <span class="filters custom-range">
     <label>From <input type="date" name="from" value="{{ f['from'] }}"></label>
