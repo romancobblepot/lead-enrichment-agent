@@ -5,13 +5,14 @@
 {% endblock %}
 {% block content %}
 {% from "_info.html" import info %}
+{% from "_multi.html" import multi %}
 <h1>Leads <small>{{ total }} matching</small></h1>
 {% if problem %}<p class="notice error" role="alert">{{ problem }}</p>{% endif %}
 <form class="card filters filter-form" id="lead-filters" method="get" action="/leads">
   <label>Search <input name="q" value="{{ f.q }}"></label>
-  <label>State <select name="state"><option value="">All</option>{% for s in states %}<option {{ 'selected' if s == f.state }}>{{ s }}</option>{% endfor %}</select></label>
-  <label>Segment <select name="segment"><option value="">All</option>{% for s in segments %}<option {{ 'selected' if s == f.segment }}>{{ s }}</option>{% endfor %}</select></label>
-  <label>Status <select name="status"><option value="">All</option>{% for s in ['new', 'delivered', 'excluded', 'unconfirmed'] %}<option {{ 'selected' if s == f.status }}>{{ s }}</option>{% endfor %}</select></label>
+  {{ multi('state', 'State', states, f.state) }}
+  {{ multi('segment', 'Segment', segments, f.segment) }}
+  {{ multi('status', 'Status', ['new', 'delivered', 'excluded', 'unconfirmed'], f.status) }}
   <label>Found <select name="period" id="period">{% for value, label in periods.items() %}<option value="{{ value }}" {{ 'selected' if value == f.period }}>{{ label }}</option>{% endfor %}</select></label>
   <span class="filters custom-range">
     <label>From <input type="date" name="from" value="{{ f['from'] }}"></label>
@@ -53,4 +54,5 @@
 </nav>
 <script src="/static/vendor/flatpickr.min.js"></script>
 <script src="/static/filters.js"></script>
+<script src="/static/multi.js"></script>
 {% endblock %}

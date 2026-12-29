@@ -248,13 +248,15 @@ class Database:
             con.executemany("INSERT OR IGNORE INTO suppression VALUES (?)", [(e.lower(),) for e in emails])
             return con.total_changes - before
 
-    def _where(self, status: str = "", state: str = "", segment: str = "", q: str = "", since: str = "",
-               until: str = "", run_id: int | None = None) -> tuple[str, list]:
+    def _where(self, status: str | list = "", state: str | list = "", segment: str | list = "", q: str = "",
+               since: str = "", until: str = "", run_id: int | None = None) -> tuple[str, list]:
         where, args = ["status<>'enriching'"], []
         for column, value in (("status", status), ("state", state), ("segment", segment)):
-            if value:
-                where.append(f"{column}=?")
-                args.append(value)
+            chosen = [value] if isinstance(value, str) else value
+            chosen = [v for v in chosen if v]
+            if chosen:  # any of the ticked values
+                where.append(f"{column} IN ({','.join('?' * len(chosen))})")
+                args += chosen
         if q:
             where.append("(name LIKE ? OR company LIKE ? OR email LIKE ?)")
             args += [f"%{q}%"] * 3

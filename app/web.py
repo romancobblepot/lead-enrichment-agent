@@ -258,7 +258,9 @@ def build_app(config: Config | None = None, apollo_factory=None, mailer_factory=
 
     def lead_filters(params) -> tuple[dict, dict, str]:
         """(database filters, the form values to show and link with, problem with the dates)."""
-        shown = {k: str(params.get(k, "")) for k in ("q", "state", "segment", "status", "period", "from", "to")}
+        shown = {k: str(params.get(k, "")) for k in ("q", "period", "from", "to")}
+        for k in ("state", "segment", "status"):  # several may be ticked
+            shown[k] = [v for v in params.getlist(k) if v]
         where = {k: shown[k] for k in ("q", "state", "segment", "status")}
         if shown["period"] == "last_run":
             where["run_id"] = db.last_run_with_leads()
@@ -284,8 +286,9 @@ def build_app(config: Config | None = None, apollo_factory=None, mailer_factory=
                     total=total, page_number=current, pages=pages, per=per, sizes=PAGE_SIZES, periods=PERIODS,
                     first=(current - 1) * per + 1 if total else 0, last=min(current * per, total), problem=problem,
                     states=db.distinct("state"), segments=db.distinct("segment"), outcomes=OUTCOMES, f=shown,
-                    download=urlencode(chosen), paging=urlencode({**chosen, "per": per}),
-                    here=urlencode({**chosen, "per": per, "page": current}))
+                    download=urlencode(chosen, doseq=True),
+                    paging=urlencode({**chosen, "per": per}, doseq=True),
+                    here=urlencode({**chosen, "per": per, "page": current}, doseq=True))
 
     @app.get("/leads.{kind}", dependencies=[Depends(session)])
     def download(request: Request, kind: str):

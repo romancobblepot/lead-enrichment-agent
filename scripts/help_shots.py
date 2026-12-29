@@ -76,7 +76,7 @@ SHOTS = [
     ("overview-runs", "/", ["#runs"],
      ["#run-filters", "#runs .results td:first-child a", "#runs .results td .tag", "#runs .pager"], ""),
     ("leads-filters", "/leads", ["#lead-filters"],
-     ["label:has([name=q]), label:has([name=state]), label:has([name=segment]), label:has([name=status])",
+     ["label:has([name=q]), #lead-filters .multi",
       "label:has(#period)", "label:has(#per)", ".filter-actions button", ".filter-actions a"], ""),
     ("leads-table", "/leads", [".results", ".pager"],
      [".results tr:nth-child(2) details", ".results tr:nth-child(2) .tag", ".results tr:nth-child(2) form.inline", ".pager"],

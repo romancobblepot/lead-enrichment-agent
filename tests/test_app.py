@@ -810,6 +810,32 @@ def test_run_now_asks_before_spending(web):
     assert text.count("data-confirm=") == 1 and "/static/confirm.js" in text
 
 
+def test_leads_filters_take_several_values_each(web):
+    c, db = web
+    token = sign_in(c)
+    with db.connect() as con:
+        for i, (state, segment, status) in enumerate((("Arizona", "A", "new"), ("Texas", "B", "delivered"),
+                                                      ("Ohio", "A", "excluded"), ("Utah", "C", "new"))):
+            con.execute("INSERT INTO leads (apollo_id, status, segment, state, name, run_id, found_at) "
+                        "VALUES (?, ?, ?, ?, ?, 1, '2026-01-01')", (str(i), status, segment, state, f"Person{i}"))
+
+    def names(query):
+        return sorted(set(re.findall(r"Person\d", c.get("/leads?" + query).text)))
+
+    two = "state=Arizona&state=Texas"
+    assert names(two) == ["Person0", "Person1"] and names(two + "&status=new") == ["Person0"]
+    assert names("segment=A&segment=C&status=new&status=excluded") == ["Person0", "Person2", "Person3"]
+    assert len(names("state=&status=")) == 4
+    page = c.get("/leads?" + two).text
+    assert page.count(">Deselect all</button>") == 3
+    assert "2 selected" in page and "/leads.csv?state=Arizona&amp;state=Texas" in page
+    csv = c.get("/leads.csv?" + two).text
+    assert "Person1" in csv and "Person2" not in csv
+    saved = c.post("/leads/outcome", data={"csrf": token, "apollo_id": "0", "value": "", "back": two},
+                   follow_redirects=False)
+    assert saved.headers["location"].startswith("/leads?state=Arizona&state=Texas&")
+
+
 # regressions from the independent requirements review
 def test_dead_gmail_token_stops_before_any_credit(env):
     db, apollo, mailer, pipeline = env

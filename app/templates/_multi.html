@@ -1,0 +1,13 @@
+{# A drop-down of tick boxes, for filters where several values may be picked. #}
+{% macro multi(name, title, options, chosen) %}
+<fieldset class="multi">
+  <legend>{{ title }}</legend>
+  <details>
+    <summary>{{ 'All' if not chosen else chosen[0] if chosen|length == 1 else chosen|length ~ ' selected' }}</summary>
+    <div class="choices">
+      <button type="button" class="link clear-all">Deselect all</button>
+      {% for option in options %}<label><input type="checkbox" name="{{ name }}" value="{{ option }}" {{ 'checked' if option in chosen }}> <span>{{ option }}</span></label>{% endfor %}
+    </div>
+  </details>
+</fieldset>
+{% endmacro %}
