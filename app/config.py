@@ -33,6 +33,8 @@ class Config:
     install_credit_cap: int
     heartbeat_url: str = ""
     app_url: str = ""
+    sender_name: str = ""
+    sender_email: str = ""
 
     @property
     def db_path(self) -> Path:
@@ -63,6 +65,9 @@ def load_config() -> Config:
         # Hard ceiling on credits this app may spend per Apollo cycle; only changeable in the environment.
         install_credit_cap=int(env("INSTALL_CREDIT_CAP", "1000")),
         heartbeat_url=env("HEARTBEAT_URL", ""),
+        # Signs the lead email; the address is also where recipients ask for the password.
+        sender_name=env("SENDER_NAME", ""),
+        sender_email=env("SENDER_EMAIL", ""),
         # Where the button in emails points. Railway sets RAILWAY_PUBLIC_DOMAIN itself.
         app_url=env("APP_URL") or (f"https://{env('RAILWAY_PUBLIC_DOMAIN')}" if env("RAILWAY_PUBLIC_DOMAIN") else ""),
     )

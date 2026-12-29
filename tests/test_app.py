@@ -449,9 +449,12 @@ def test_lead_email_summary_counts_and_escapes():
     assert s["segments"][-1] == ("Other", 3) and len(s["top"]) == 5
     text, rich = report.render(leads, "Arizona")
     linked_text, linked = report.render(leads, "Arizona", "https://app.example")
-    assert linked.index("Your next steps are at the end") < linked.index("Top new leads") < linked.index("By state") < linked.index(">Your next steps<") and linked.count(">Open the lead app<") == 1
+    assert linked.index("Note for you: the attached spreadsheets and webapp link are at the bottom.") < linked.index("Top new leads") < linked.index("By state") < linked.index(">Your next steps<") and linked.count(">Open the lead app<") == 1
     assert "attached spreadsheet" in linked and "https://app.example" in linked_text
-    assert "Open the lead app" not in rich
+    assert "Open the lead app" not in rich and "password" not in rich
+    signed_text, signed = report.render(leads, "Arizona", "https://app.example", "Sam <Sender>", "sam@example.com")
+    assert "contact me at sam@example.com ASAP" in signed_text and signed_text.endswith("Sam <Sender>\nsam@example.com\n")
+    assert "Sam &lt;Sender&gt;<br>sam@example.com</p></div>" in signed and "password that has been provided" in signed
     from app.mailer import html_body
     assert html_body(linked_text, "https://app.example", linked).count(">Open the lead app<") == 1
     assert "8 new leads" in text and "<img" not in rich and "&lt;img" in rich and "N6" not in rich

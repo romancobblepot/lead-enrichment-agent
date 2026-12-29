@@ -14,6 +14,7 @@ uv pip install --python .venv/bin/python -r requirements.txt pytest
 
 `.env` keys: `APOLLO_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`,
 `APP_PASSWORD`, `SESSION_SECRET`, `OPERATOR_EMAIL`. Optional: `INSTALL_CREDIT_CAP`, `HEARTBEAT_URL`,
+`SENDER_NAME`, `SENDER_EMAIL` (sign the lead email),
 `DATA_DIR`, `COOKIE_SECURE=false` (needed for plain http).
 
 ## Deploy

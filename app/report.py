@@ -40,36 +40,51 @@ def _place(lead: dict) -> str:
     return ", ".join(p for p in (lead["city"], lead["state"]) if p) or "Location unknown"
 
 
-def render(leads: list[dict], priority_state: str, app_url: str = "") -> tuple[str, str]:
+def render(leads: list[dict], priority_state: str, app_url: str = "", sender_name: str = "",
+           sender_email: str = "") -> tuple[str, str]:
     s = summarise(leads, priority_state)
-    return _text(s, priority_state, app_url), _html(s, priority_state, app_url)
+    text = _text(s, priority_state, app_url, sender_email)
+    rich = _html(s, priority_state, app_url, sender_email)
+    signature = [line for line in (sender_name, sender_email) if line]
+    if signature:
+        text += "\n" + "\n".join(signature) + "\n"
+        lines = "<br>".join(html.escape(line) for line in signature)
+        rich = rich.removesuffix("</div>") + f'<p style="margin:24px 0 0;font-size:14px;line-height:1.6">{lines}</p></div>'
+    return text, rich
 
 
-POINTER = "Your next steps are at the end of this email: the attached spreadsheets"
+def _password_note(sender_email: str) -> str:
+    contact = f"contact me at {sender_email}" if sender_email else "reply to this email"
+    return ("To sign in to the web app, enter the password that has been provided to you. "
+            f"If you have not received it yet, {contact} ASAP.")
+
+
+POINTER = "Note for you: the attached spreadsheets"
 
 
 def _pointer(app_url: str) -> str:
-    return POINTER + (" and the web app." if app_url else ".")
+    return POINTER + (" and webapp link are at the bottom." if app_url else " are at the bottom.")
 
 
 APP_USE = "filter the leads, record how each contact went, and download the list again"
 
 
-def _next_steps_text(total: int, app_url: str) -> list[str]:
+def _next_steps_text(total: int, app_url: str, sender_email: str) -> list[str]:
     lines = ["YOUR NEXT STEPS",
              f"  1. Open the attached spreadsheet: all {total} leads, with why each got its score.",
              "     Excel (.xlsx) to read, CSV to import into another tool."]
     if app_url:
-        lines += [f"  2. Use the web app to {APP_USE}:", f"     {app_url}"]
+        lines += [f"  2. Use the web app to {APP_USE}:", f"     {app_url}", f"     {_password_note(sender_email)}"]
     return lines
 
 
-def _next_steps_html(total: int, app_url: str) -> str:
+def _next_steps_html(total: int, app_url: str, sender_email: str) -> str:
     step = 'style="margin:0 0 10px;font-size:14px;line-height:1.5"'
     app = ""
     if app_url:
         url = html.escape(app_url)
         app = (f'<p {step}><b>2. Use the web app</b> to {APP_USE}.</p>'
+               f'<p {step}>{html.escape(_password_note(sender_email))}</p>'
                f'<p style="margin:0 0 6px"><a href="{url}" style="display:inline-block;background:{GREEN};color:#ffffff;'
                f'padding:12px 22px;border-radius:6px;text-decoration:none;font-weight:bold">Open the lead app</a></p>'
                f'<p style="margin:0;font-size:12px;color:{MUTED};word-break:break-all">'
@@ -89,7 +104,7 @@ def _facts(s: dict, priority_state: str) -> list[tuple[str, str]]:
     return facts
 
 
-def _text(s: dict, priority_state: str, app_url: str) -> str:
+def _text(s: dict, priority_state: str, app_url: str, sender_email: str) -> str:
     lines = ["THIS RUN"]
     lines += [f"  {value} {label}" for value, label in _facts(s, priority_state)]
     lines += [f"  {s['average']} average score (out of 100)", "", _pointer(app_url),
@@ -100,7 +115,7 @@ def _text(s: dict, priority_state: str, app_url: str) -> str:
                   "     " + " | ".join(p for p in (lead["email"], lead["data"].get("phone")) if p)]
     for heading, mix in (("BY TYPE", s["segments"]), ("BY STATE", s["states"])):
         lines += ["", heading] + [f"  {count:>3}  {name}" for name, count in mix]
-    lines += ["", "Phone numbers are the company's main line.", "", *_next_steps_text(s["total"], app_url)]
+    lines += ["", "Phone numbers are the company's main line.", "", *_next_steps_text(s["total"], app_url, sender_email)]
     return "\n".join(lines) + "\n"
 
 
@@ -160,7 +175,7 @@ def _bars(mix: list[tuple[str, int]]) -> str:
     return f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0">{rows}</table>'
 
 
-def _html(s: dict, priority_state: str, app_url: str) -> str:
+def _html(s: dict, priority_state: str, app_url: str, sender_email: str) -> str:
     facts = _facts(s, priority_state)
     tiles = _tiles(facts + [(str(s["average"]), "average score")])
     cards = "".join(_card(rank, lead) for rank, lead in enumerate(s["top"], start=1))
@@ -175,4 +190,4 @@ def _html(s: dict, priority_state: str, app_url: str) -> str:
         f'{_heading("By practitioner type")}{_bars(s["segments"])}'
         f'{_heading("By state")}{_bars(s["states"])}'
         f'<p style="margin:24px 0 0;font-size:13px;color:{MUTED}">Phone numbers are the company&#x27;s main line.</p>'
-        f'{_next_steps_html(s["total"], app_url)}</div>')
+        f'{_next_steps_html(s["total"], app_url, sender_email)}</div>')

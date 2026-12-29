@@ -46,13 +46,17 @@ for key in APOLLO_API_KEY GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET GOOGLE_REFRESH_T
   printf '%s' "$value" | railway variable set "$key" --stdin --skip-deploys --service "$SERVICE" >/dev/null
   echo "set $key"
 done
+for key in SENDER_NAME SENDER_EMAIL; do  # optional: they sign the lead email
+  value="$(envval "$key")"
+  [ -z "$value" ] || printf '%s' "$value" | railway variable set "$key" --stdin --skip-deploys --service "$SERVICE" >/dev/null
+done
 printf '%s' /data | railway variable set DATA_DIR --stdin --skip-deploys --service "$SERVICE" >/dev/null
 printf '%s' "$CREDIT_CAP" | railway variable set INSTALL_CREDIT_CAP --stdin --skip-deploys --service "$SERVICE" >/dev/null
 
 # Upload an explicit list of files only. Without a git repo, `railway up` ignores .gitignore and would send .env and data/.
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
-cp Dockerfile .dockerignore railway.json requirements.txt "$stage/"
+cp Dockerfile .dockerignore requirements.txt "$stage/"
 cp -R app "$stage/app"
 find "$stage" -name __pycache__ -prune -exec rm -rf {} +
 echo "uploading $(find "$stage" -type f | wc -l | tr -d ' ') files"

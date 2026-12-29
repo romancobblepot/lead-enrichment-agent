@@ -97,8 +97,10 @@ def spread(pool: list[tuple[float, str, str]], quota: dict[str, int], limit: int
 
 class Pipeline:
     def __init__(self, db: Database, apollo_factory, mailer_factory, install_credit_cap: int,
-                 operator_email: str = "", heartbeat_url: str = "", app_url: str = "") -> None:
+                 operator_email: str = "", heartbeat_url: str = "", app_url: str = "",
+                 sender_name: str = "", sender_email: str = "") -> None:
         self.app_url = app_url
+        self.sender = {"sender_name": sender_name, "sender_email": sender_email}
         self.heartbeat_url = heartbeat_url
         self.db = db
         self.apollo_factory = apollo_factory
@@ -369,7 +371,7 @@ class Pipeline:
             log("deliver", "no new leads to send")
             return
         stamp = now()[:10]
-        body, rich = report.render(leads, settings["priority_state"], self.app_url)
+        body, rich = report.render(leads, settings["priority_state"], self.app_url, **self.sender)
         mailer = self.mailer_factory()
         attachments = [(f"leads-{stamp}.xlsx", export.to_xlsx(leads), XLSX),
                        (f"leads-{stamp}.csv", export.to_csv(leads), "text/csv")]

@@ -56,7 +56,8 @@ def build_app(config: Config | None = None, apollo_factory=None, mailer_factory=
         config.google_client_id, config.google_client_secret, config.google_refresh_token,
         app_url=config.app_url))
     pipeline = Pipeline(db, apollo_factory, mailer_factory, config.install_credit_cap, config.operator_email,
-                        config.heartbeat_url, config.app_url)
+                        config.heartbeat_url, config.app_url,
+                        config.sender_name, config.sender_email)
     secret = (config.session_secret or secrets.token_hex(32)).encode()
     failures: dict[str, deque] = defaultdict(deque)
     apollo_seen: dict = {"until": 0.0, "balance": None, "start": "", "end": None}
