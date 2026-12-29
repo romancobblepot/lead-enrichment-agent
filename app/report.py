@@ -10,6 +10,7 @@ from collections import Counter
 
 GREEN, DARK, MUTED, LINE, PALE = "#14532d", "#1f2933", "#6b7280", "#e5e7eb", "#f3f7f4"
 TOP = 5
+TILES_PER_ROW = 3
 ROWS = 5  # segments or states listed before the rest are folded into "Other"
 
 
@@ -108,12 +109,18 @@ def _heading(text: str) -> str:
             f'color:{MUTED}">{text}</h2>')
 
 
-def _tile(value: str, label: str) -> str:
-    # inline-block rather than table cells, so the tiles wrap onto new rows on a phone
-    return (f'<div style="display:inline-block;vertical-align:top;width:112px;height:76px;margin:0 6px 6px 0;'
-            f'padding-top:10px;background:{PALE};border-radius:6px;text-align:center">'
-            f'<div style="font-size:21px;font-weight:bold;color:{GREEN}">{html.escape(value)}</div>'
-            f'<div style="font-size:12px;line-height:1.3;color:{MUTED};padding:0 4px">{html.escape(label)}</div></div>')
+def _tiles(facts: list[tuple[str, str]]) -> str:
+    # a fixed three-column table: the same even grid on a phone and on a desktop
+    def cell(value: str, label: str) -> str:
+        return (f'<td width="33%" valign="top" style="padding:12px 4px;background:{PALE};border-radius:6px;text-align:center">'
+                f'<div style="font-size:19px;font-weight:bold;color:{GREEN};white-space:nowrap">{html.escape(value)}</div>'
+                f'<div style="font-size:12px;line-height:1.3;color:{MUTED}">{html.escape(label)}</div></td>')
+
+    cells = [cell(*fact) for fact in facts]
+    cells += ['<td width="33%"></td>'] * (-len(cells) % TILES_PER_ROW)
+    rows = "".join(f'<tr>{"".join(cells[i:i + TILES_PER_ROW])}</tr>' for i in range(0, len(cells), TILES_PER_ROW))
+    return (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="6" '
+            f'style="table-layout:fixed;margin:0 -6px;width:calc(100% + 12px)">{rows}</table>')
 
 
 def _card(rank: int, lead: dict) -> str:
@@ -155,14 +162,13 @@ def _bars(mix: list[tuple[str, int]]) -> str:
 
 def _html(s: dict, priority_state: str, app_url: str) -> str:
     facts = _facts(s, priority_state)
-    tiles = "".join(_tile(*f) for f in facts)
+    tiles = _tiles(facts + [(str(s["average"]), "average score")])
     cards = "".join(_card(rank, lead) for rank, lead in enumerate(s["top"], start=1))
     return (
         f'<div style="max-width:620px;color:{DARK}">'
         f'<h1 style="margin:0 0 4px;font-size:22px">{s["total"]} new leads are ready</h1>'
-        f'<div style="font-size:14px;color:{MUTED};margin-bottom:14px">Average score {s["average"]} out of 100, '
-        f'best first.</div>'
-        f'<div>{tiles}</div>'
+        f'<div style="font-size:14px;color:{MUTED};margin-bottom:8px">Best first. Scores are out of 100.</div>'
+        f'{tiles}'
         f'<p style="margin:14px 0 0;padding:10px 14px;background:{PALE};border-left:4px solid {GREEN};font-size:14px">'
         f'&#128071; {_pointer(app_url)}</p>'
         f'{_heading("Top new leads")}{cards}'

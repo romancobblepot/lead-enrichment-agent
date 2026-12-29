@@ -321,7 +321,7 @@ def build_app(config: Config | None = None, apollo_factory=None, mailer_factory=
         addresses = chosen["to"] if has_rows else recipients(db.settings())
         try:
             numbers = {k: int(str(form[k])) for k in
-                       ("interval_days", "leads_per_run", "min_balance", "max_employees", "priority_share")}
+                       ("interval_days", "leads_per_run", "min_balance", "priority_share")}
             weights = {k: float(str(form.get(f"weight_{k}", 0))) for k in LABELS}
             mode = form.get("next_run_mode")
             next_run = "" if mode == "now" else str(form.get("next_run_at", "")).strip()
@@ -338,7 +338,7 @@ def build_app(config: Config | None = None, apollo_factory=None, mailer_factory=
             return back("/settings", "A number or date is not valid. Nothing was saved.")
         if not (1 <= numbers["interval_days"] <= 365 and 1 <= numbers["leads_per_run"] <= 500
                 and numbers["min_balance"] >= 0
-                and numbers["max_employees"] >= 0 and 0 <= numbers["priority_share"] <= 100
+                and 0 <= numbers["priority_share"] <= 100
                 and all(0 <= w <= 10 for w in weights.values())):
             return back("/settings", "A value is out of range. Nothing was saved.")
         enabled = form.get("schedule_enabled") == "on"

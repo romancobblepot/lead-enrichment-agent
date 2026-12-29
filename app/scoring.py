@@ -79,8 +79,7 @@ def is_nonprofit(lead: dict) -> bool:
     return host.endswith(".org") and any(w in lead["company"].lower() for w in ("foundation", "community health"))
 
 
-def disqualify_reason(lead: dict, *, exclude_nonprofits: bool, allow_catchall: bool,
-                      max_employees: int = 0) -> str:
+def disqualify_reason(lead: dict, *, exclude_nonprofits: bool, allow_catchall: bool) -> str:
     d = lead["data"]
     if not lead["email"] or "@" not in lead["email"]:
         return "no email"
@@ -95,8 +94,6 @@ def disqualify_reason(lead: dict, *, exclude_nonprofits: bool, allow_catchall: b
     if exclude_nonprofits and (is_institution(lead["company"])
                                or any(c.startswith(("6111", "6112", "6113", "92")) for c in d["naics"])):
         return "school, government or health system"
-    if max_employees and (d["employees"] or 0) > max_employees:
-        return "organisation too large"
     return ""
 
 

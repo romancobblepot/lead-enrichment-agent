@@ -45,7 +45,7 @@ DEFAULT_SEGMENTS = [
     _business("Supplement Retailers", 9, ["owner", "store manager", "general manager"], "vitamin store",
               "health food store", "supplement store", "vitamins & supplements"),
     {**_business("Practitioner Supplement Dispensaries", 9, _LEADERS, "functional medicine",
-                 "naturopathic medicine", "compounding pharmacy"), "max_size": 50},
+                 "naturopathic medicine", "compounding pharmacy")},
     _business("Integrative Health Centers", 8, _LEADERS, "integrative medicine", "integrative health"),
     _business("Specialty Nutrition Clinics", 7, _LEADERS, "nutrition clinic", "nutrition counseling"),
     _person("Dermatologists", 9, "dermatologist"),

@@ -72,7 +72,6 @@ class Database:
             "min_balance": "500",
             "priority_state": "Arizona",
             "exclude_nonprofits": "1",
-            "max_employees": "500",
             "priority_share": "25",
             "allow_catchall": "1",
             "weights": json.dumps(DEFAULT_WEIGHTS),
@@ -81,8 +80,8 @@ class Database:
             con.executemany("INSERT OR IGNORE INTO settings VALUES (?, ?)", defaults.items())
             if con.execute("SELECT COUNT(*) FROM segments").fetchone()[0] == 0:
                 con.executemany(
-                    "INSERT INTO segments (name, rating, titles, keywords, max_size) VALUES (?, ?, ?, ?, ?)",
-                    [(s["name"], s["rating"], json.dumps(s["titles"]), json.dumps(s["keywords"]), s.get("max_size", 0))
+                    "INSERT INTO segments (name, rating, titles, keywords) VALUES (?, ?, ?, ?)",
+                    [(s["name"], s["rating"], json.dumps(s["titles"]), json.dumps(s["keywords"]))
                      for s in DEFAULT_SEGMENTS])
 
     # settings

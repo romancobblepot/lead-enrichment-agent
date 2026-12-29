@@ -42,7 +42,7 @@ def copies(settings: dict) -> dict[str, list[str]]:
     return {kind: recipients({"recipients": settings.get(kind, "")}) for kind in ("cc", "bcc")}
 
 
-def filters_for(segment: dict, locations: list[str] | None = None, max_employees: int = 0) -> dict:
+def filters_for(segment: dict, locations: list[str] | None = None) -> dict:
     filters = {
         "person_locations": locations or ["United States"],
         "person_titles": segment["titles"],
@@ -51,9 +51,6 @@ def filters_for(segment: dict, locations: list[str] | None = None, max_employees
     }
     if segment["keywords"]:
         filters["q_organization_keyword_tags"] = segment["keywords"]
-    limits = [n for n in (segment.get("max_size"), max_employees) if n]
-    if limits:  # filtering here is free; rejecting after enrichment costs a credit
-        filters["organization_num_employees_ranges"] = [f"1,{min(limits)}"]
     return filters
 
 
@@ -256,7 +253,7 @@ class Pipeline:
                 for locations, target, local in passes:
                     taken, page = 0, 1
                     while taken < target and page <= MAX_PAGES:
-                        people, total = apollo.search_people(filters_for(segment, locations, int(settings["max_employees"])), page)
+                        people, total = apollo.search_people(filters_for(segment, locations), page)
                         for person in people:
                             if local and taken >= target:  # the priority state gets its share, no more
                                 break
@@ -350,7 +347,7 @@ class Pipeline:
         lead = scoring.to_lead(person)
         reason = scoring.disqualify_reason(
             lead, exclude_nonprofits=settings["exclude_nonprofits"] == "1",
-            allow_catchall=settings["allow_catchall"] == "1", max_employees=int(settings["max_employees"]))
+            allow_catchall=settings["allow_catchall"] == "1")
         if not reason and (self.db.email_taken(lead["email"], pid)
                            or self.db.person_taken(lead["name"], lead["company"], pid)):
             reason = "duplicate or suppressed"

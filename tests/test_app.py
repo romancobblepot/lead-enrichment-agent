@@ -288,7 +288,7 @@ def test_settings_validation(web):
     c, db = web
     token = sign_in(c)
     good = {"csrf": token, "interval_days": 14, "leads_per_run": 50, 
-            "min_balance": 100, "max_employees": 500, "priority_share": 25, "recipient_rows": "1", "recipient_email": "a@example.com", "recipient_kind": "to", "priority_state": "Arizona",
+            "min_balance": 100, "priority_share": 25, "recipient_rows": "1", "recipient_email": "a@example.com", "recipient_kind": "to", "priority_state": "Arizona",
             **{f"weight_{k}": v for k, v in DEFAULT_WEIGHTS.items()}}
     assert "Settings saved" in c.post("/settings", data=good).text
     assert db.settings()["recipients"] == "a@example.com"
@@ -336,7 +336,7 @@ def test_stale_settings_form_does_not_rewind_the_schedule(web):
     c, db = web
     token = sign_in(c)
     db.set_setting("next_run_at", "2099-01-15T00:00:00+00:00")
-    form = {"csrf": token, "interval_days": 14, "leads_per_run": 5, "min_balance": 0, "max_employees": 0, "priority_share": 0,
+    form = {"csrf": token, "interval_days": 14, "leads_per_run": 5, "min_balance": 0, "priority_share": 0,
             "recipient_rows": "1", "recipient_email": "a@example.com", "recipient_kind": "to", "next_run_at": "2001-01-01T00:00:00+00:00",
             "next_run_at_was": "2001-01-01T00:00:00+00:00", **{f"weight_{k}": 1 for k in DEFAULT_WEIGHTS}}
     assert "Settings saved" in c.post("/settings", data=form).text
@@ -535,7 +535,7 @@ def test_next_run_dropdown(web):
     c, db = web
     token = sign_in(c)
     base = {"csrf": token, "interval_days": 14, "leads_per_run": 5, "min_balance": 0,
-            "max_employees": 0, "priority_share": 0, "recipient_rows": "1", "recipient_email": "a@example.com", "recipient_kind": "to",
+            "priority_share": 0, "recipient_rows": "1", "recipient_email": "a@example.com", "recipient_kind": "to",
             **{f"weight_{k}": 1 for k in DEFAULT_WEIGHTS}}
     db.set_setting("next_run_at", "2099-01-15T14:00:30+00:00")
     page = c.get("/settings").text
@@ -569,7 +569,7 @@ def test_recipients_with_cc_and_bcc(web):
     c, db = web
     token = sign_in(c)
     form = {"csrf": token, "interval_days": 14, "leads_per_run": 5, "min_balance": 0,
-            "max_employees": 0, "priority_share": 0, "recipient_rows": "1",
+            "priority_share": 0, "recipient_rows": "1",
             **{f"weight_{k}": 1 for k in DEFAULT_WEIGHTS}}
 
     def save(*pairs):
@@ -714,6 +714,16 @@ def test_explanations_are_behind_info_icons(web):
     assert "<small>Saves nothing" not in c.get("/settings").text
 
 
+def test_email_stat_boxes_are_an_even_grid():
+    from app import report
+    lead = {"score": 90, "segment": "Chiropractors", "state": "Arizona", "city": "Mesa", "name": "A", "title": "DC",
+            "company": "C", "email": "a@x.com", "data": {}}
+    for state, filled in (("Arizona", 6), ("", 5)):
+        grid = report.render([lead], state)[1].split("</table>")[0]
+        rows = grid.split("<tr>")[1:]
+        assert [row.count("<td") for row in rows] == [3, 3] and grid.count("<div style=\"font-size:19px") == filled
+
+
 # regressions from the independent requirements review
 def test_dead_gmail_token_stops_before_any_credit(env):
     db, apollo, mailer, pipeline = env
@@ -721,7 +731,7 @@ def test_dead_gmail_token_stops_before_any_credit(env):
     assert run(pipeline, db)["status"] == "failed" and not apollo.enriched
 
 
-def test_institutions_are_not_paid_for_and_large_employers_excluded(env):
+def test_institutions_are_not_paid_for_and_size_never_rejects(env):
     db, apollo, _, pipeline = env
     apollo.people = [person(1, org={"name": "State University"}), person(2, org={"estimated_num_employees": 9000}),
                      person(3)]
@@ -730,7 +740,8 @@ def test_institutions_are_not_paid_for_and_large_employers_excluded(env):
         [{**hit, "organization": {"name": p["organization"]["name"]}}
          for hit, p in zip(original(f, page)[0], apollo.people)], 3)
     result = run(pipeline, db)
-    assert "p1" not in apollo.enriched and result["stats"]["excluded"] == {"organisation too large": 1}
+    assert "p1" not in apollo.enriched and "p2" in apollo.enriched  # 9,000 staff is no reason to reject
+    assert result["stats"]["excluded"] == {} and result["stats"]["qualified"] == 2
 
 
 def test_priority_state_is_searched_first(env):
@@ -757,7 +768,7 @@ def test_same_person_under_a_new_id_is_not_repeated(env):
     assert run(pipeline, db)["stats"]["qualified"] == 0
 
 
-def test_priority_state_takes_only_its_share_and_large_firms_are_filtered_in_search(env):
+def test_priority_state_takes_only_its_share_and_search_has_no_size_limit(env):
     db, apollo, _, pipeline = env
     az = [{"id": f"az{i}", "title": "Chiropractor", "has_email": True} for i in range(50)]
     rest = [{"id": f"us{i}", "title": "Chiropractor", "has_email": True} for i in range(50)]
@@ -778,7 +789,7 @@ def test_priority_state_takes_only_its_share_and_large_firms_are_filtered_in_sea
     # 10 planned plus 10 spares (nobody qualifies here): the state keeps its quarter in both
     assert sum(i.startswith("az") for i in chosen[:10]) == 3
     assert sum(i.startswith("az") for i in chosen) == 5 and len(chosen) == 20
-    assert filters[0]["organization_num_employees_ranges"] == ["1,500"]
+    assert not any("organization_num_employees_ranges" in f for f in filters)
 
 
 @pytest.mark.parametrize("limit", [10, 30, 100, 500])
