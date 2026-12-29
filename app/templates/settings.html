@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block head %}
+  <link rel="stylesheet" href="/static/vendor/flatpickr.min.css">
+  <link rel="stylesheet" href="/static/vendor/flatpickr-dark.css" media="(prefers-color-scheme: dark)">
+{% endblock %}
+{% block content %}
+{% from "_info.html" import info %}
+<h1>Settings</h1>
+<form class="settings" method="post" action="/settings">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+
+  <section class="card section">
+    <div class="about"><h2>Schedule and delivery {{ info("When runs happen and who gets the email.") }}</h2></div>
+    <div class="fields">
+      <label class="check toggle"><input type="checkbox" name="schedule_enabled" {{ 'checked' if s.schedule_enabled == '1' }}> Run automatically</label>
+      <div class="grid">
+        <label>Every (days) <input type="number" name="interval_days" min="1" max="365" value="{{ s.interval_days }}"></label>
+        <input type="hidden" name="next_run_at_was" value="{{ s.next_run_at[:16] }}">
+        <div>
+          <label>Next run <select name="next_run_mode" id="next-run-mode">
+            <option value="now" selected>Run immediately</option>
+            <option value="at">Choose date and time</option>
+          </select></label>
+          {% if s.next_run_at %}<small>Booked now: {{ s.next_run_at|clock }} UTC {{ info("To keep this date, select Choose date and time before saving.") }}</small>{% endif %}
+          <div id="next-run-when">
+            {# the one field that is submitted; the script swaps it for separate date and time boxes #}
+            <label id="next-run-plain">Date and time (UTC) <input type="datetime-local" name="next_run_at" value="{{ s.next_run_at[:16] }}"></label>
+            <div id="next-run-split" class="split" hidden>
+              <label>Date <input id="next-run-date" placeholder="Pick a date"></label>
+              <label>Time (UTC) <input id="next-run-time" placeholder="Pick a time"></label>
+            </div>
+            <small id="next-run-local"></small>
+          </div>
+        </div>
+      </div>
+      {% macro recipient(address, kind) %}
+      <div class="recipient">
+        <input type="email" name="recipient_email" value="{{ address }}" placeholder="name@company.com" aria-label="Email address">
+        <select name="recipient_kind" aria-label="Send as">
+          <option value="to" {{ 'selected' if kind == 'to' }}>Primary</option>
+          <option value="cc" {{ 'selected' if kind == 'cc' }}>CC</option>
+          <option value="bcc" {{ 'selected' if kind == 'bcc' }}>BCC</option>
+        </select>
+        <button type="button" class="link danger remove-recipient">Remove</button>
+      </div>
+      {% endmacro %}
+      <fieldset class="recipients">
+        <legend>Recipients</legend>
+        <input type="hidden" name="recipient_rows" value="1">
+        <div id="recipient-list">{% for address, kind in people %}{{ recipient(address, kind) }}{% endfor %}</div>
+        <button type="button" id="add-recipient">+ Add a recipient</button>
+        <template id="recipient-row">{{ recipient('', 'to') }}</template>
+      </fieldset>
+    </div>
+  </section>
+
+  <section class="card section">
+    <div class="about"><h2>Limits {{ info("How many leads you want from each run. The app works out the credits: one credit checks one person, and not everyone qualifies, so a run uses more credits than leads (never more than twice as many).") }}</h2></div>
+    <div class="fields">
+      <div class="grid">
+        <label>Leads per run <input type="number" name="leads_per_run" min="1" max="500" value="{{ s.leads_per_run }}"></label>
+        <label>Apollo credits to keep in reserve <input type="number" name="min_balance" min="0" value="{{ s.min_balance }}"></label>
+      </div>
+      <div><button type="button" id="check-forecast">Check how long this lasts</button>
+        {{ info("Saves nothing and starts no run.") }}</div>
+      <div id="forecast" aria-live="polite">{% include "outlook.html" %}</div>
+    </div>
+  </section>
+
+  <section class="card section">
+    <div class="about"><h2>Who qualifies {{ info("Which people and organisations are searched for and kept.") }}</h2></div>
+    <div class="fields">
+      <label class="check"><input type="checkbox" name="exclude_nonprofits" {{ 'checked' if s.exclude_nonprofits == '1' }}> Exclude non-profits</label>
+      <label class="check"><input type="checkbox" name="allow_catchall" {{ 'checked' if s.allow_catchall == '1' }}> Keep catch-all email domains (scored lower)</label>
+      <div class="grid">
+        <label>Priority state <input name="priority_state" value="{{ s.priority_state }}"></label>
+        <label>Share searched there first (%) <input type="number" name="priority_share" min="0" max="100" value="{{ s.priority_share }}"></label>
+        <label>Most employees (0 = no limit) <input type="number" name="max_employees" min="0" value="{{ s.max_employees }}"></label>
+      </div>
+    </div>
+  </section>
+
+  <section class="card section">
+    <div class="about"><h2>Ranking {{ info("How much each criterion counts towards a lead's score, from 0 to 10.") }}</h2></div>
+    <div class="fields">
+      <div class="grid small">
+        {% for key, label in labels.items() %}<label>{{ label }} <input type="number" step="any" min="0" max="10" name="weight_{{ key }}" value="{{ weights.get(key, 0) }}"></label>{% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <div class="savebar"><button class="primary">Save settings</button></div>
+</form>
+
+<form class="card section" method="post" action="/suppression" enctype="multipart/form-data">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="about"><h2>Do not send again {{ info("Every email address in these files will be skipped. Use earlier lead lists or HubSpot exports, up to 2 MB each.") }}</h2></div>
+  <div class="fields">
+    <label>CSV files <input type="file" name="file" accept=".csv,.txt" multiple required></label>
+    <div><button>Upload</button></div>
+  </div>
+</form>
+
+<section class="card section segments">
+  <div class="about"><h2>Segments {{ info("Rating 10 is highest. Business segments also need company keywords. Separate entries with commas.") }}</h2></div>
+  <div class="fields">
+  {% for seg in segments + [none] %}
+  <details {{ 'open' if not seg }}>
+    <summary>{% if seg %}{{ seg.name }} <small>rating {{ seg.rating }}{{ '' if seg.enabled else ', off' }}</small>{% else %}Add a segment{% endif %}</summary>
+    <form method="post" action="/segments">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="segment_id" value="{{ seg.id if seg else '' }}">
+      <div class="grid">
+        <label>Name <input name="name" value="{{ seg.name if seg else '' }}" required></label>
+        <label>Rating <input type="number" name="rating" min="1" max="10" value="{{ seg.rating if seg else 7 }}" required></label>
+      </div>
+      <label>Job titles <input name="titles" value="{{ seg.titles|join(', ') if seg else '' }}" required></label>
+      <label>Company keywords <input name="keywords" value="{{ seg.keywords|join(', ') if seg else '' }}"></label>
+      <label class="check"><input type="checkbox" name="enabled" {{ 'checked' if not seg or seg.enabled }}> Enabled</label>
+      <button name="action" value="save">Save</button>
+      {% if seg %}<button name="action" value="delete" class="link danger">Delete</button>{% endif %}
+    </form>
+  </details>
+  {% endfor %}
+  </div>
+</section>
+<script src="/static/vendor/flatpickr.min.js"></script>
+<script src="/static/settings.js"></script>
+{% endblock %}

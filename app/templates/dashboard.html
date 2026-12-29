@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block content %}
+{% from "_info.html" import info %}
+<h1>Overview</h1>
+<div class="stats">
+  <div class="card"><span>Waiting to send</span><b>{{ counts.get('new', 0) }}</b></div>
+  <div class="card"><span>Delivered</span><b>{{ counts.get('delivered', 0) }}</b></div>
+  <div class="card"><span>Excluded</span><b>{{ counts.get('excluded', 0) }}</b></div>
+  <div class="card"><span>Credits used this Apollo cycle {{ info("The app spends at most " ~ cap ~ " credits per Apollo cycle.", end=true) }}</span><b>{{ spent }}</b></div>
+</div>
+
+<section class="card briefing">
+  <dl class="facts">
+  <dt>Schedule</dt>
+  <dd>
+    {% if settings.schedule_enabled == '1' %}on, every {{ settings.interval_days }} days; next run {{ (settings.next_run_at|clock ~ ' (UTC)') if settings.next_run_at else 'within a minute' }}
+    {% else %}off{% endif %}</dd>
+  <dt>Recipients</dt>
+  <dd>{{ recipients|join(', ') or 'none' }}
+    {% for kind, listed in copies.items() if listed %}<br><b>{{ kind|upper }}:</b> {{ listed|join(', ') }}{% endfor %}</dd>
+  </dl>
+  {% include "outlook.html" %}
+  {% if not apollo_ok %}<p class="error">The Apollo key is missing.</p>{% endif %}
+  {% if not mail_ok %}<p class="error">Gmail credentials are missing.</p>{% endif %}
+  {% if counts.get('unconfirmed') %}
+  <form method="post" action="/requeue" class="error"><input type="hidden" name="csrf" value="{{ csrf }}">
+    {{ counts.get('unconfirmed') }} leads were in an email that may not have arrived. Check the inbox first.
+    <button>It did not arrive: send again</button></form>
+  {% endif %}
+  <div class="actions">
+    <form method="post" action="/run"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <button name="mode" value="preview" {{ 'disabled' if running }}>Preview (free)</button></form>
+    <form method="post" action="/run"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <button name="mode" value="full" class="primary" {{ 'disabled' if running }}>Run now: find {{ settings.leads_per_run }} leads, up to {{ 2 * settings.leads_per_run|int }} credits, then email</button></form>
+    <form method="post" action="/run"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <button name="mode" value="deliver" {{ 'disabled' if running or not counts.get('new') }}>Send waiting leads</button></form>
+    <form method="post" action="/test-email"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <button>Send test email</button></form>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Runs</h2>
+  <div class="scroll"><table>
+    <tr><th>#</th><th>Started (UTC)</th><th>Mode</th><th>Started by</th><th>Status</th><th>Qualified</th><th>Sent</th><th>Credits</th></tr>
+    {% for r in runs %}
+    <tr><td><a href="/runs/{{ r.id }}">{{ r.id }}</a></td><td>{{ r.started_at[:16]|replace('T', ' ') }}</td><td>{{ r.mode }}</td>
+      <td>{{ r.trigger }}</td><td><span class="tag {{ r.status }}">{{ r.status }}</span></td>
+      <td>{{ r.stats.get('qualified', '') }}</td><td>{{ r.stats.get('delivered', '') }}</td><td>{{ r.stats.get('credits_used', '') }}</td></tr>
+    {% else %}<tr><td colspan="8">No runs yet. Start with a free preview.</td></tr>{% endfor %}
+  </table></div>
+</section>
+{% endblock %}

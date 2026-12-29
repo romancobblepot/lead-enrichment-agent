@@ -1,0 +1,6 @@
+{% from "_info.html" import info %}
+<div class="outlook {{ 'good' if outlook.ok else 'short' }}">
+  <b>How long the credits last</b>
+  {{ info('Worked out from ' ~ ('the values on screen, not saved yet' if outlook.preview else 'the saved settings') ~ '. Credits per run are an estimate from how many people have qualified so far. Runs started by hand use credits too.') }}
+  {% for line in outlook.lines %}<p>{{ line }}</p>{% endfor %}
+</div>

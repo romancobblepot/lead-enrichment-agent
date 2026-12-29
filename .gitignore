@@ -1,0 +1,19 @@
+.env
+credentials.json
+client_secret*.json
+token.json
+.venv
+data/
+__pycache__/
+.pytest_cache
+.deepeval
+.coverage
+outputs/
+.ruff_cache/
+
+# working logs and assistant files: kept locally, not published
+Plan.md
+progress.md
+decisions.md
+CLAUDE.md
+.claude/

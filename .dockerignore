@@ -1,0 +1,11 @@
+.env
+.venv
+data
+credentials.json
+client_secret*.json
+token.json
+__pycache__
+.pytest_cache
+.deepeval
+tests
+*.md

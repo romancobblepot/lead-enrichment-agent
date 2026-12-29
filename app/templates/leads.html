@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block head %}
+  <link rel="stylesheet" href="/static/vendor/flatpickr.min.css">
+  <link rel="stylesheet" href="/static/vendor/flatpickr-dark.css" media="(prefers-color-scheme: dark)">
+{% endblock %}
+{% block content %}
+{% from "_info.html" import info %}
+<h1>Leads <small>{{ total }} matching</small></h1>
+{% if problem %}<p class="notice error" role="alert">{{ problem }}</p>{% endif %}
+<form class="card filters" id="lead-filters" method="get" action="/leads">
+  <label>Search <input name="q" value="{{ f.q }}"></label>
+  <label>State <select name="state"><option value="">All</option>{% for s in states %}<option {{ 'selected' if s == f.state }}>{{ s }}</option>{% endfor %}</select></label>
+  <label>Segment <select name="segment"><option value="">All</option>{% for s in segments %}<option {{ 'selected' if s == f.segment }}>{{ s }}</option>{% endfor %}</select></label>
+  <label>Status <select name="status"><option value="">All</option>{% for s in ['new', 'delivered', 'excluded', 'unconfirmed'] %}<option {{ 'selected' if s == f.status }}>{{ s }}</option>{% endfor %}</select></label>
+  <label>Found <select name="period" id="period">{% for value, label in periods.items() %}<option value="{{ value }}" {{ 'selected' if value == f.period }}>{{ label }}</option>{% endfor %}</select></label>
+  <span class="filters custom-range">
+    <label>From <input type="date" name="from" value="{{ f['from'] }}"></label>
+    <label>To <input type="date" name="to" value="{{ f.to }}"></label>
+  </span>
+  <label>Per page <select name="per" id="per">{% for n in sizes %}<option {{ 'selected' if n == per }}>{{ n }}</option>{% endfor %}</select></label>
+  <div class="filter-actions">
+    <button class="primary">Filter</button>
+    <a href="/leads.xlsx?{{ download }}">Download XLSX</a>
+    <a href="/leads.csv?{{ download }}">Download CSV</a>
+    {{ info("Downloads include all " ~ total ~ " matching leads, not just this page. Dates are in UTC.") }}
+  </div>
+</form>
+
+<div class="card scroll results"><table>
+  <tr><th>Score</th><th>Person</th><th>Company</th><th>Contact</th><th>Where</th><th>Status</th><th>Outcome</th></tr>
+  {% for l in leads %}
+  <tr>
+    <td><details><summary><b>{{ l.score }}</b></summary><p class="why">{{ l.breakdown }}</p></details></td>
+    <td>{{ l.name }}<br><small>{{ l.title }} · {{ l.segment }}</small></td>
+    <td>{{ l.company }}{% if l.data.website and l.data.website.startswith('http') %}<br><small><a href="{{ l.data.website }}" rel="noopener noreferrer" target="_blank">website</a></small>{% endif %}</td>
+    <td>{{ l.email }}<br><small>{{ l.data.phone }}</small></td>
+    <td>{{ l.city }}<br><small>{{ l.state }}</small></td>
+    <td><span class="tag {{ l.status }}">{{ l.status }}</span>{% if l.exclude_reason %}<br><small>{{ l.exclude_reason }}</small>{% endif %}</td>
+    <td><form method="post" action="/leads/outcome" class="inline">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="apollo_id" value="{{ l.apollo_id }}"><input type="hidden" name="back" value="{{ here }}">
+      <select name="value" aria-label="Outcome">{% for o in outcomes %}<option value="{{ o }}" {{ 'selected' if o == l.outcome }}>{{ o or '—' }}</option>{% endfor %}</select>
+      <button>Save</button></form></td>
+  </tr>
+  {% else %}<tr><td colspan="7">No leads match.</td></tr>{% endfor %}
+</table></div>
+<nav class="pager" aria-label="Pages">
+  <span>{{ first }}–{{ last }} of {{ total }}</span>
+  <span class="pages">
+    {% if page_number > 1 %}<a href="/leads?{{ paging }}&page=1">First</a> <a href="/leads?{{ paging }}&page={{ page_number - 1 }}">Previous</a>{% endif %}
+    <b>Page {{ page_number }} of {{ pages }}</b>
+    {% if page_number < pages %}<a href="/leads?{{ paging }}&page={{ page_number + 1 }}">Next</a> <a href="/leads?{{ paging }}&page={{ pages }}">Last</a>{% endif %}
+  </span>
+</nav>
+<script src="/static/vendor/flatpickr.min.js"></script>
+<script src="/static/leads.js"></script>
+{% endblock %}

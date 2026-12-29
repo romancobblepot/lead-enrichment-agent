@@ -1,0 +1,4 @@
+{# An "i" that shows its text on hover, keyboard focus or tap (CSS only). `end` opens it leftwards. #}
+{% macro info(text, end=false) -%}
+<span class="info{{ ' end' if end }}" tabindex="0" role="note" aria-label="{{ text }}" data-tip="{{ text }}">i</span>
+{%- endmacro %}
