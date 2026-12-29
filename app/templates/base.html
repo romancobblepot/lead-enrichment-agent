@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Lead agent</title>
+  <title>Lead Enrichment Agent</title>
+  <link rel="icon" type="image/svg+xml" href="/static/icon.svg">
   {% block head %}{% endblock %}
   <link rel="stylesheet" href="/static/style.css">
   {% if running %}<meta http-equiv="refresh" content="5">{% endif %}
@@ -11,11 +12,11 @@
 <body>
 <header>
   <div class="bar">
-    <a class="brand" href="/"><span class="mark" aria-hidden="true">LA</span>Lead agent</a>
+    <a class="brand" href="/"><img class="mark" src="/static/icon.svg" alt="" width="36" height="36">Lead Enrichment Agent</a>
     {% if signed_in %}
     {% set path = request.url.path %}
     <nav aria-label="Pages">
-      {% for href, label, active in [('/', 'Overview', path == '/' or path.startswith('/runs')), ('/leads', 'Leads', path == '/leads'), ('/settings', 'Settings', path == '/settings')] %}
+      {% for href, label, active in [('/', 'Overview', path == '/' or path.startswith('/runs')), ('/leads', 'Leads', path == '/leads'), ('/settings', 'Settings', path == '/settings'), ('/help', 'Help', path == '/help')] %}
       <a href="{{ href }}"{% if active %} aria-current="page"{% endif %}>{{ label }}</a>
       {% endfor %}
     </nav>

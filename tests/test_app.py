@@ -724,6 +724,47 @@ def test_email_stat_boxes_are_an_even_grid():
         assert [row.count("<td") for row in rows] == [3, 3] and grid.count("<div style=\"font-size:19px") == filled
 
 
+def test_help_page_shows_one_section_at_a_time_and_its_pictures_exist(web):
+    c, _ = web
+    assert c.get("/help", follow_redirects=False).status_code == 303
+    sign_in(c)
+    keys, pictures = ("start", "overview", "leads", "settings"), set()
+    for key in keys:
+        page = c.get(f"/help?section={key}").text
+        assert [k for k in keys if f'<section class="card" id="{k}">' in page] == [key]
+        assert f'href="/help?section={key}" aria-current="page"' in page
+        pictures |= set(re.findall(r'src="(/static/help/[\w-]+\.png)"', page))
+    assert 'id="start"' in c.get("/help?section=nonsense").text
+    assert len(pictures) == 12 and all(c.get(p).status_code == 200 for p in pictures)
+    assert "Lead Enrichment Agent" in page and c.get("/static/icon.svg").status_code == 200
+
+
+def test_run_history_filters_and_pages(web):
+    c, db = web
+    sign_in(c)
+    now_ = datetime.now(timezone.utc)
+    with db.connect() as con:
+        for i in range(1, 121):
+            con.execute("INSERT INTO runs (mode, trigger, status, started_at, stats) VALUES (?, ?, ?, ?, ?)",
+                        ("full" if i % 2 else "preview", "schedule" if i % 10 == 0 else "manual",
+                         "failed" if i <= 3 else "success", (now_ - timedelta(days=120.5 - i)).isoformat(timespec="seconds"),
+                         json.dumps({"qualified": i, "delivered": i // 2, "credits_used": i * 2})))
+
+    def ids(query):
+        return [int(n) for n in re.findall(r'href="/runs/(\d+)"', c.get("/?" + query).text)]
+
+    assert ids("") == list(range(120, 70, -1)) and "1–50 of 120" in c.get("/").text
+    assert ids("per=100&page=2") == list(range(20, 0, -1))
+    assert ids("id=7") == [7] and ids("status=failed") == [3, 2, 1] and len(ids("mode=preview&per=200")) == 60
+    assert len(ids("trigger=schedule")) == 12
+    assert ids("qualified=119") == [120, 119] and ids("sent=60") == [120] and ids("credits=238") == [120, 119]
+    assert ids("period=last_run") == [120] and ids("period=last_run&id=3") == [] and len(ids("period=7")) == 7
+    assert "after the To date" in c.get("/?period=custom&from=2026-02-02&to=2026-01-01").text
+    assert ids("id=abc&qualified=-1&page=zz") == list(range(120, 70, -1))
+    link = re.search(r'href="(/\?[^"]*page=2)#runs"', c.get("/?status=success").text)[1]
+    assert "status=success" in link and "per=50" in link
+
+
 # regressions from the independent requirements review
 def test_dead_gmail_token_stops_before_any_credit(env):
     db, apollo, mailer, pipeline = env

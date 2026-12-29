@@ -37,6 +37,7 @@ SESSION_SECONDS = 12 * 3600
 OUTCOMES = ["", "contacted", "interested", "customer", "not a fit"]
 EMAIL = re.compile(r"[^@\s,;<>\"']+@[^@\s,;<>\"']+\.[A-Za-z]{2,}")
 MAX_UPLOAD = 2_000_000
+HELP_SECTIONS = ("start", "overview", "leads", "settings")
 PAGE_SIZES = (50, 100, 200)
 PERIODS = {"": "Any time", "last_run": "Last run", "7": "Last 7 days", "14": "Last 14 days", "30": "Last 30 days",
            "90": "Last 90 days", "custom": "Custom date range"}
@@ -178,7 +179,8 @@ def build_app(config: Config | None = None, apollo_factory=None, mailer_factory=
     @app.get("/", response_class=HTMLResponse, dependencies=[Depends(session)])
     def dashboard(request: Request):
         settings = db.settings()
-        return page(request, "dashboard.html", counts=db.counts(), runs=db.runs(15), settings=settings,
+        return page(request, "dashboard.html", counts=db.counts(), history=run_list(request.query_params),
+                    periods=PERIODS, sizes=PAGE_SIZES, settings=settings,
                     recipients=recipients(settings), copies=copies(settings), spent=db.credits_spent(), cap=config.install_credit_cap,
                     mail_ok=config.mail_configured, apollo_ok=bool(config.apollo_api_key),
                     outlook=credit_forecast(settings))
@@ -200,31 +202,70 @@ def build_app(config: Config | None = None, apollo_factory=None, mailer_factory=
             raise HTTPException(404)
         return page(request, "run.html", run=found, events=db.events(run_id))
 
-    def lead_filters(params) -> tuple[dict, dict, str]:
-        """(database filters, the form values to show and link with, problem with the dates)."""
-        shown = {k: str(params.get(k, "")) for k in ("q", "state", "segment", "status", "period", "from", "to")}
-        where = {k: shown[k] for k in ("q", "state", "segment", "status")}
-        period, problem = shown["period"], ""
+    def date_window(shown: dict) -> tuple[dict, str]:
+        """(since/until, problem) for the Found or Started box; tidies `shown` to match."""
+        period, dates, problem = shown["period"], {}, ""
         if period not in PERIODS:
             period = shown["period"] = ""
         if period != "custom":
             shown["from"] = shown["to"] = ""
-        if period == "last_run":
-            where["run_id"] = db.last_run_with_leads()
-        elif period.isdigit():
-            where["since"] = (datetime.now(timezone.utc) - timedelta(days=int(period))).isoformat(timespec="seconds")
+        if period.isdigit():
+            dates["since"] = (datetime.now(timezone.utc) - timedelta(days=int(period))).isoformat(timespec="seconds")
         elif period == "custom":  # whole days in UTC, both ends included
             try:
                 first, last = (date.fromisoformat(shown[k]) if shown[k] else None for k in ("from", "to"))
             except ValueError:
-                return where, shown, "That is not a valid date, so dates are not filtered."
+                return dates, "That is not a valid date, so dates are not filtered."
             if first and last and first > last:
                 problem = "The From date is after the To date, so nothing matches."
             if first:
-                where["since"] = first.isoformat()
+                dates["since"] = first.isoformat()
             if last and last < date.max:
-                where["until"] = (last + timedelta(days=1)).isoformat()
+                dates["until"] = (last + timedelta(days=1)).isoformat()
+        return dates, problem
+
+    def run_list(params) -> dict:
+        """The filtered, paged run history for the Overview page."""
+        keys = ("id", "mode", "trigger", "status", "period", "from", "to", "qualified", "sent", "credits")
+        shown = {k: str(params.get(k, "")).strip() for k in keys}
+        for k in ("id", "qualified", "sent", "credits"):
+            if not (shown[k].isdecimal() and len(shown[k]) < 10):
+                shown[k] = ""
+        where = {k: shown[k] for k in ("mode", "trigger", "status")}
+        where.update({k: int(shown[k]) for k in ("qualified", "sent", "credits") if shown[k]})
+        if shown["id"]:
+            where["run_id"] = int(shown["id"])
+        dates, problem = date_window(shown)
+        where.update(dates)
+        if shown["period"] == "last_run":
+            latest = db.runs(1)
+            newest = latest[0]["id"] if latest else 0
+            where["run_id"] = newest if where.get("run_id", newest) == newest else 0
+        number = params.get("per", "")
+        per = int(number) if number in map(str, PAGE_SIZES) else PAGE_SIZES[0]
+        total = db.count_runs(**where)
+        pages = max(1, -(-total // per))
+        number = params.get("page", "")
+        current = min(max(int(number), 1), pages) if number.isdecimal() and len(number) < 7 else 1
+        chosen = {k: v for k, v in shown.items() if v}
+        return {"rows": db.runs(per, (current - 1) * per, **where), "total": total, "page": current, "pages": pages,
+                "per": per, "f": shown, "filtered": bool(chosen), "problem": problem,
+                "first": (current - 1) * per + 1 if total else 0, "last": min(current * per, total),
+                "paging": urlencode({**chosen, "per": per})}
+
+    def lead_filters(params) -> tuple[dict, dict, str]:
+        """(database filters, the form values to show and link with, problem with the dates)."""
+        shown = {k: str(params.get(k, "")) for k in ("q", "state", "segment", "status", "period", "from", "to")}
+        where = {k: shown[k] for k in ("q", "state", "segment", "status")}
+        if shown["period"] == "last_run":
+            where["run_id"] = db.last_run_with_leads()
+        dates, problem = date_window(shown)
+        where.update(dates)
         return where, shown, problem
+
+    @app.get("/help", response_class=HTMLResponse, dependencies=[Depends(session)])
+    def help_page(request: Request, section: str = "start"):
+        return page(request, "help.html", section=section if section in HELP_SECTIONS else "start")
 
     @app.get("/leads", response_class=HTMLResponse, dependencies=[Depends(session)])
     def leads(request: Request):
@@ -391,8 +432,8 @@ def build_app(config: Config | None = None, apollo_factory=None, mailer_factory=
     @app.post("/test-email", dependencies=[Depends(csrf)])
     def test_email():
         try:
-            mailer_factory().send([config.operator_email], "Lead agent test email",
-                                  "Email delivery from the lead agent is working.")
+            mailer_factory().send([config.operator_email], "Lead Enrichment Agent test email",
+                                  "Email delivery from the Lead Enrichment Agent is working.")
         except Exception as exc:
             logging.getLogger(__name__).warning("test email failed: %s", exc)
             return back("/", f"Test email failed: {exc}")

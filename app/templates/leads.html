@@ -7,7 +7,7 @@
 {% from "_info.html" import info %}
 <h1>Leads <small>{{ total }} matching</small></h1>
 {% if problem %}<p class="notice error" role="alert">{{ problem }}</p>{% endif %}
-<form class="card filters" id="lead-filters" method="get" action="/leads">
+<form class="card filters filter-form" id="lead-filters" method="get" action="/leads">
   <label>Search <input name="q" value="{{ f.q }}"></label>
   <label>State <select name="state"><option value="">All</option>{% for s in states %}<option {{ 'selected' if s == f.state }}>{{ s }}</option>{% endfor %}</select></label>
   <label>Segment <select name="segment"><option value="">All</option>{% for s in segments %}<option {{ 'selected' if s == f.segment }}>{{ s }}</option>{% endfor %}</select></label>
@@ -52,5 +52,5 @@
   </span>
 </nav>
 <script src="/static/vendor/flatpickr.min.js"></script>
-<script src="/static/leads.js"></script>
+<script src="/static/filters.js"></script>
 {% endblock %}

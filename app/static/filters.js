@@ -1,6 +1,6 @@
-// Leads filters: show the date boxes only for a custom range, and apply a new page size at once.
+// Leads and Runs filters: show the date boxes only for a custom range, and apply a new page size at once.
 (() => {
-  const form = document.getElementById("lead-filters");
+  const form = document.querySelector(".filter-form");
   const period = document.getElementById("period");
   const range = form.querySelector(".custom-range");
 

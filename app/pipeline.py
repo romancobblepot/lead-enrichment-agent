@@ -168,7 +168,7 @@ class Pipeline:
             return
         try:
             self.mailer_factory().send(
-                [self.operator_email], f"Lead agent: run {run_id} needs attention",
+                [self.operator_email], f"Lead Enrichment Agent: run {run_id} needs attention",
                 f"Run {run_id} reported a problem:\n\n{error}\n\nOpen the web app for the full log.")
             self.db.log(run_id, "alert", "operator alerted by email")
         except Exception as exc:
@@ -188,7 +188,7 @@ class Pipeline:
             self._deliver(settings, stats, log)
             if mode == "full" and not stats.get("delivered") and not stats.get("problems"):
                 self.mailer_factory().send(
-                    recipients(settings), "Lead agent: no new leads this run",
+                    recipients(settings), "Lead Enrichment Agent: no new leads this run",
                     "The scheduled search ran and found no new qualified leads.", **copies(settings))
                 log("deliver", "sent a 'nothing new' note")
 

@@ -1,4 +1,8 @@
 {% extends "base.html" %}
+{% block head %}
+  <link rel="stylesheet" href="/static/vendor/flatpickr.min.css">
+  <link rel="stylesheet" href="/static/vendor/flatpickr-dark.css" media="(prefers-color-scheme: dark)">
+{% endblock %}
 {% block content %}
 {% from "_info.html" import info %}
 <h1>Overview</h1>
@@ -39,15 +43,47 @@
   </div>
 </section>
 
-<section class="card">
-  <h2>Runs</h2>
-  <div class="scroll"><table>
+<section id="runs">
+  <h2>Runs <small>{{ history.total }} {{ 'matching' if history.filtered else 'in total' }}</small></h2>
+  {% if history.problem %}<p class="notice error" role="alert">{{ history.problem }}</p>{% endif %}
+  <form class="card filters filter-form" id="run-filters" method="get" action="/#runs">
+    {% set f = history.f %}
+    <label>Run # <input type="number" name="id" min="1" value="{{ f.id }}" placeholder="Any"></label>
+    <label>Mode <select name="mode"><option value="">All</option>{% for v in ['preview', 'full', 'deliver'] %}<option {{ 'selected' if v == f.mode }}>{{ v }}</option>{% endfor %}</select></label>
+    <label>Started by <select name="trigger"><option value="">All</option>{% for v in ['manual', 'schedule'] %}<option {{ 'selected' if v == f.trigger }}>{{ v }}</option>{% endfor %}</select></label>
+    <label>Status <select name="status"><option value="">All</option>{% for v in ['running', 'success', 'warning', 'failed', 'interrupted'] %}<option {{ 'selected' if v == f.status }}>{{ v }}</option>{% endfor %}</select></label>
+    <label>Qualified, at least <input type="number" name="qualified" min="0" value="{{ f.qualified }}" placeholder="Any"></label>
+    <label>Sent, at least <input type="number" name="sent" min="0" value="{{ f.sent }}" placeholder="Any"></label>
+    <label>Credits, at least <input type="number" name="credits" min="0" value="{{ f.credits }}" placeholder="Any"></label>
+    <label>Started <select name="period" id="period">{% for value, label in periods.items() %}<option value="{{ value }}" {{ 'selected' if value == f.period }}>{{ label }}</option>{% endfor %}</select></label>
+    <span class="filters custom-range">
+      <label>From <input type="date" name="from" value="{{ f['from'] }}"></label>
+      <label>To <input type="date" name="to" value="{{ f.to }}"></label>
+    </span>
+    <div class="filter-actions">
+      <button class="primary">Filter</button>
+      {% if history.filtered %}<a href="/#runs">Clear filters</a>{% endif %}
+      {{ info("Dates and times are in UTC.") }}
+      <label class="per">Per page <select name="per" id="per">{% for n in sizes %}<option {{ 'selected' if n == history.per }}>{{ n }}</option>{% endfor %}</select></label>
+    </div>
+  </form>
+  <div class="card scroll results"><table>
     <tr><th>#</th><th>Started (UTC)</th><th>Mode</th><th>Started by</th><th>Status</th><th>Qualified</th><th>Sent</th><th>Credits</th></tr>
-    {% for r in runs %}
+    {% for r in history.rows %}
     <tr><td><a href="/runs/{{ r.id }}">{{ r.id }}</a></td><td>{{ r.started_at[:16]|replace('T', ' ') }}</td><td>{{ r.mode }}</td>
       <td>{{ r.trigger }}</td><td><span class="tag {{ r.status }}">{{ r.status }}</span></td>
       <td>{{ r.stats.get('qualified', '') }}</td><td>{{ r.stats.get('delivered', '') }}</td><td>{{ r.stats.get('credits_used', '') }}</td></tr>
-    {% else %}<tr><td colspan="8">No runs yet. Start with a free preview.</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="8">{{ 'No runs match.' if history.filtered else 'No runs yet. Start with a free preview.' }}</td></tr>{% endfor %}
   </table></div>
+  <nav class="pager" aria-label="Run pages">
+    <span>{{ history.first }}–{{ history.last }} of {{ history.total }}</span>
+    <span class="pages">
+      {% if history.page > 1 %}<a href="/?{{ history.paging }}&page=1#runs">First</a> <a href="/?{{ history.paging }}&page={{ history.page - 1 }}#runs">Previous</a>{% endif %}
+      <b>Page {{ history.page }} of {{ history.pages }}</b>
+      {% if history.page < history.pages %}<a href="/?{{ history.paging }}&page={{ history.page + 1 }}#runs">Next</a> <a href="/?{{ history.paging }}&page={{ history.pages }}#runs">Last</a>{% endif %}
+    </span>
+  </nav>
 </section>
+<script src="/static/vendor/flatpickr.min.js"></script>
+<script src="/static/filters.js"></script>
 {% endblock %}

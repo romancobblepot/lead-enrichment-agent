@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Run {{ run.id }} <span class="tag {{ run.status }}">{{ run.status }}</span></h1>
-<p>{{ run.mode }}, started by {{ run.trigger }} at {{ run.started_at }}</p>
+<p><small>{{ run.mode|capitalize }} run, started by {{ run.trigger }} on {{ run.started_at[:16]|replace('T', ' ') }} UTC</small></p>
 {% if run.error %}<p class="error">{{ run.error }}</p>{% endif %}
 <section class="card">
   <h2>Summary</h2>

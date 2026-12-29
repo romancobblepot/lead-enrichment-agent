@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block content %}
+{% macro shot(name, alt) %}
+<a class="shot" href="/static/help/{{ name }}.png" target="_blank" rel="noopener"><img src="/static/help/{{ name }}.png" alt="{{ alt }}" loading="lazy"></a>
+{% endmacro %}
+<div class="help">
+<div class="intro"><h1>Help</h1>
+<p>Pick a topic. The red numbers in each picture match the steps under it. Select a picture to open it full size. The pictures show made-up people.</p></div>
+<nav class="topics" aria-label="Help topics">
+  <a href="/help?section=start"{% if section == 'start' %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h11l-1.5 4L16 12H5"/></svg><span><b>Start here</b><small>First-time setup</small></span></a>
+  <a href="/help?section=overview"{% if section == 'overview' %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span><b>Overview</b><small>Status and runs</small></span></a>
+  <a href="/help?section=leads"{% if section == 'leads' %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c1-8 13-8 14 0M17 5h5M17 10h5M19 15h3"/></svg><span><b>Leads</b><small>Find and download</small></span></a>
+  <a href="/help?section=settings"{% if section == 'settings' %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span><b>Settings</b><small>Schedule and limits</small></span></a>
+</nav>
+
+{% if section == 'start' %}
+<section class="card" id="start">
+  <h2>Start here</h2>
+  {{ shot("menu", "The top bar with the page buttons") }}
+  <ol class="steps"><li><b>Overview:</b> what is happening, and the run buttons.</li><li><b>Leads:</b> everyone found so far.</li>
+    <li><b>Settings:</b> schedule, recipients, limits and search rules.</li><li><b>Help:</b> this page.</li><li><b>Sign out</b> when you finish.</li></ol>
+  <p><b>Setting up for the first time:</b></p>
+  <ol class="steps"><li>On <a href="/help?section=settings">Settings</a>, upload lists of people you already have, so you do not pay for them again or email them twice.</li>
+    <li>Add recipients, choose how many leads you want and when to run, then save.</li>
+    <li>On <a href="/help?section=overview">Overview</a>, send a test email and try a free preview.</li></ol>
+  <p><b>Credits:</b> Apollo charges one credit for each person checked. Not everyone qualifies, so a run uses more credits than the leads it finds.</p>
+  <p>An <b>ⓘ</b> icon anywhere in the app explains the item beside it: hover over it or tap it.</p>
+</section>
+{% elif section == 'overview' %}
+<section class="card" id="overview">
+  <h2>Overview</h2>
+  <h3>Check the status</h3>
+  {{ shot("overview-summary", "Totals, schedule and credit forecast") }}
+  <ol class="steps"><li>Totals: leads waiting to be sent, delivered and excluded, and credits used this Apollo cycle.</li>
+    <li>Whether the schedule is on, the next run, and who gets the email.</li>
+    <li>How long the credits last. <b>Green</b> means they last until they renew; <b>orange</b> means read the warning.</li></ol>
+  <h3>Run things by hand</h3>
+  {{ shot("overview-actions", "The four action buttons") }}
+  <ol class="steps"><li><b>Preview (free):</b> searches and shows how many people would be picked. No credits, no email.</li>
+    <li><b>Run now:</b> <span class="warn">spends credits</span>, finds leads and emails them. It starts straight away.</li>
+    <li><b>Send waiting leads:</b> emails leads already found. No credits.</li>
+    <li><b>Send test email:</b> checks that email works. It goes only to the person who runs the app.</li></ol>
+  <h3>See past runs</h3>
+  {{ shot("overview-runs", "The list of runs") }}
+  <ol class="steps"><li>Filter by any column or by date, then press <b>Filter</b>. The number boxes show runs with at least that many.</li><li>Select a run number to see its step-by-step log.</li><li>How it ended. If it says failed or warning, open the log.</li><li>Move between pages (50, 100 or 200 runs each).</li></ol>
+  <p>If Overview says an email <b>may not have arrived</b>, check the inbox first. Press <b>It did not arrive: send again</b> only if it is missing.</p>
+</section>
+{% elif section == 'leads' %}
+<section class="card" id="leads">
+  <h2>Leads</h2>
+  <h3>Find and download</h3>
+  {{ shot("leads-filters", "Search and filter controls") }}
+  <ol class="steps"><li>Search by name, company or email. State, segment and status narrow it further.</li>
+    <li><b>Found:</b> last run, last 7 to 90 days, or your own dates (UTC).</li>
+    <li>How many to show per page.</li><li>Press <b>Filter</b> to apply.</li>
+    <li>Download everything that matches, on all pages, as Excel or CSV.</li></ol>
+  <h3>Read the list</h3>
+  {{ shot("leads-table", "The table of leads") }}
+  <ol class="steps"><li>Select the arrow to see why the lead got this score (out of 100).</li>
+    <li>Status: <b>new</b> (waiting to be sent), <b>delivered</b>, <b>excluded</b> (the reason is shown), or <b>unconfirmed</b> (the email may not have arrived).</li>
+    <li>Record what happened (contacted, interested, customer, not a fit), then press <b>Save</b>. This does not change scoring.</li>
+    <li>Move between pages.</li></ol>
+</section>
+{% elif section == 'settings' %}
+<section class="card" id="settings">
+  <h2>Settings</h2>
+  <p class="callout"><b>Before you save:</b> with <b>Run automatically</b> ticked and <b>Next run</b> on <b>Run immediately</b>, saving asks to start a paid run. <b>Cancel</b> saves nothing. To save without running, choose a date and time.</p>
+  <h3>Schedule and recipients</h3>
+  {{ shot("settings-schedule", "Schedule and recipient settings") }}
+  <ol class="steps"><li>Tick to run on a schedule.</li><li>Days between runs.</li><li>When the next run happens.</li>
+    <li>Each recipient: an email address, then <b>Primary</b>, <b>CC</b> or <b>BCC</b>.</li><li>Add another recipient.</li></ol>
+  <h3>Pick a date for the next run</h3>
+  {{ shot("settings-date", "Choosing the date and time") }}
+  <ol class="steps"><li>Choose <b>Choose date and time</b>.</li><li>Pick the date and the time. The time is in UTC; your local time appears underneath.</li></ol>
+  <h3>Limits</h3>
+  {{ shot("settings-limits", "Lead and credit limits") }}
+  <ol class="steps"><li>How many good leads you want from each run, up to 500. A run spends at most twice this many credits.</li>
+    <li>Credits to leave untouched in Apollo.</li><li>Try your numbers first. This saves nothing and starts nothing.</li>
+    <li>The answer: credits per run, and whether they last until renewal.</li></ol>
+  <h3>Who qualifies and ranking</h3>
+  {{ shot("settings-qualify", "Qualification and ranking settings") }}
+  <ol class="steps"><li>What to exclude, and which state to search first.</li>
+    <li>How much each factor counts, from 0 to 10. A higher number counts for more.</li></ol>
+  <h3>Save</h3>
+  {{ shot("settings-save", "The save button") }}
+  <ol class="steps"><li><b>Save settings</b> stays at the bottom of the screen. It saves everything above the two lists below.</li></ol>
+  <h3>Do-not-send list and segments</h3>
+  {{ shot("settings-lists", "Uploading lists and editing segments") }}
+  <ol class="steps"><li>Choose one or more CSV files (up to 2 MB each) of people to skip.</li><li>Press <b>Upload</b>.</li>
+    <li>A segment is a type of person to search for. Open one to change its job titles, keywords or rating (10 is highest), then press that segment's own <b>Save</b>.</li></ol>
+</section>
+{% endif %}
+
+{% set order = ['start', 'overview', 'leads', 'settings'] %}
+{% set names = {'start': 'Start here', 'overview': 'Overview', 'leads': 'Leads', 'settings': 'Settings'} %}
+{% set at = order.index(section) %}
+<p class="turn">
+  <span>{% if at > 0 %}<a href="/help?section={{ order[at - 1] }}">&larr; {{ names[order[at - 1]] }}</a>{% endif %}</span>
+  <span>{% if at < 3 %}<a href="/help?section={{ order[at + 1] }}">{{ names[order[at + 1]] }} &rarr;</a>{% endif %}</span>
+</p>
+</div>
+{% endblock %}

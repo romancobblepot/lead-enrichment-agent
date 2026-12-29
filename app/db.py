@@ -139,10 +139,36 @@ class Database:
             con.execute("INSERT INTO run_events (run_id, at, step, level, message) VALUES (?,?,?,?,?)",
                         (run_id, now(), step, level, message))
 
-    def runs(self, limit: int = 30) -> list[dict]:
+    def _run_where(self, run_id: int | None = None, mode: str = "", trigger: str = "", status: str = "",
+                   since: str = "", until: str = "", qualified: int | None = None, sent: int | None = None,
+                   credits: int | None = None) -> tuple[str, list]:
+        where, args = ["1"], []
+        for condition, value in (("mode=?", mode), ("trigger=?", trigger), ("status=?", status),
+                                 ("started_at>=?", since), ("started_at<?", until)):
+            if value:
+                where.append(condition)
+                args.append(value)
+        if run_id is not None:
+            where.append("id=?")
+            args.append(run_id)
+        for key, least in (("qualified", qualified), ("delivered", sent), ("credits_used", credits)):
+            if least is not None:
+                where.append(f"COALESCE(json_extract(stats, '$.{key}'), 0)>=?")
+                args.append(least)
+        return " AND ".join(where), args
+
+    def runs(self, limit: int = 30, offset: int = 0, **filters) -> list[dict]:
+        """Newest first."""
+        where, args = self._run_where(**filters)
         with self.connect() as con:
-            rows = con.execute("SELECT * FROM runs ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+            rows = con.execute(f"SELECT * FROM runs WHERE {where} ORDER BY id DESC LIMIT ? OFFSET ?",
+                               (*args, limit, offset)).fetchall()
         return [{**dict(r), "stats": json.loads(r["stats"])} for r in rows]
+
+    def count_runs(self, **filters) -> int:
+        where, args = self._run_where(**filters)
+        with self.connect() as con:
+            return con.execute(f"SELECT COUNT(*) FROM runs WHERE {where}", args).fetchone()[0]
 
     def run(self, run_id: int) -> dict | None:
         with self.connect() as con:
