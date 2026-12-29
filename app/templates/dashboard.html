@@ -35,7 +35,15 @@
     <form method="post" action="/run"><input type="hidden" name="csrf" value="{{ csrf }}">
       <button name="mode" value="preview" {{ 'disabled' if running }}>Preview (free)</button></form>
     <form method="post" action="/run"><input type="hidden" name="csrf" value="{{ csrf }}">
-      <button name="mode" value="full" class="primary" {{ 'disabled' if running }}>Run now: find {{ settings.leads_per_run }} leads, up to {{ 2 * settings.leads_per_run|int }} credits, then email</button></form>
+      {% set everyone = recipients + copies.values()|sum(start=[]) %}
+      {% set waiting = counts.get('new', 0) %}
+      <button name="mode" value="full" class="primary" {{ 'disabled' if running }} data-confirm="Run now will:
+
+• search Apollo for {{ settings.leads_per_run }} new qualified leads
+• use about {{ about }} credits, never more than {{ 2 * settings.leads_per_run|int }}
+• email them{% if waiting %}, plus the {{ waiting }} already waiting,{% endif %} to {{ everyone|join(', ') or 'nobody (no recipients set)' }}
+
+Used credits and a sent email cannot be undone. Do you want to proceed?">Run now: find {{ settings.leads_per_run }} leads, up to {{ 2 * settings.leads_per_run|int }} credits, then email</button></form>
     <form method="post" action="/run"><input type="hidden" name="csrf" value="{{ csrf }}">
       <button name="mode" value="deliver" {{ 'disabled' if running or not counts.get('new') }}>Send waiting leads</button></form>
     <form method="post" action="/test-email"><input type="hidden" name="csrf" value="{{ csrf }}">
@@ -86,4 +94,5 @@
 </section>
 <script src="/static/vendor/flatpickr.min.js"></script>
 <script src="/static/filters.js"></script>
+<script src="/static/confirm.js"></script>
 {% endblock %}

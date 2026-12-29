@@ -797,6 +797,19 @@ def test_run_log_rows_do_not_borrow_the_info_icon_style(web):
     assert "Chiropractors <b>3</b>" in text and "{&#39;" not in text
 
 
+def test_run_now_asks_before_spending(web):
+    c, db = web
+    sign_in(c)
+    db.set_setting("leads_per_run", "50")
+    db.set_setting("recipients", "a@example.com")
+    db.set_setting("bcc", "b@example.com")
+    text = c.get("/").text
+    asked = re.search(r'value="full"[^>]*data-confirm="([^"]*)"', text)[1]
+    assert "50 new qualified leads" in asked and "never more than 100" in asked and "Do you want to proceed?" in asked
+    assert "a@example.com, b@example.com" in asked and "already waiting" not in asked
+    assert text.count("data-confirm=") == 1 and "/static/confirm.js" in text
+
+
 # regressions from the independent requirements review
 def test_dead_gmail_token_stops_before_any_credit(env):
     db, apollo, mailer, pipeline = env

@@ -22,7 +22,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from . import export
-from .forecast import forecast
+from .forecast import credits_for, forecast
 from .apollo import ApolloClient
 from .config import Config, load_config
 from .db import Database
@@ -182,6 +182,7 @@ def build_app(config: Config | None = None, apollo_factory=None, mailer_factory=
         settings = db.settings()
         return page(request, "dashboard.html", counts=db.counts(), history=run_list(request.query_params),
                     periods=PERIODS, sizes=PAGE_SIZES, settings=settings,
+                    about=credits_for(int(settings["leads_per_run"]), *db.qualification_counts()),
                     recipients=recipients(settings), copies=copies(settings), spent=db.credits_spent(), cap=config.install_credit_cap,
                     mail_ok=config.mail_configured, apollo_ok=bool(config.apollo_api_key),
                     outlook=credit_forecast(settings))
