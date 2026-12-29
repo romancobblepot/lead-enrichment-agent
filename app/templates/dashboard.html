@@ -9,7 +9,7 @@
 <div class="stats">
   <div class="card"><span>Waiting to send</span><b>{{ counts.get('new', 0) }}</b></div>
   <div class="card"><span>Delivered</span><b>{{ counts.get('delivered', 0) }}</b></div>
-  <div class="card"><span>Excluded</span><b>{{ counts.get('excluded', 0) }}</b></div>
+  <div class="card"><span>Excluded {{ info("See them on the Leads page: set Status to excluded.") }}</span><b>{{ counts.get('excluded', 0) }}</b></div>
   <div class="card"><span>Credits used this Apollo cycle {{ info("The app spends at most " ~ cap ~ " credits per Apollo cycle.", end=true) }}</span><b>{{ spent }}</b></div>
 </div>
 
