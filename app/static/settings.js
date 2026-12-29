@@ -71,7 +71,7 @@
     const due = mode.value === "now" || (picker.value && new Date(picker.value + "Z") <= new Date());
     if (!form.elements.schedule_enabled.checked || !due) return;
     const credits = 2 * Number(form.elements.leads_per_run.value);  // the most a run can spend
-    if (!confirm(`This starts a run within a minute, using up to ${credits} Apollo credits. Save and run?\n\nTo save without running now, press Cancel and set Next run to Choose date and time.`)) event.preventDefault();
+    if (!confirm(`This starts a run within a minute, using up to ${credits} Apollo credits. Save and run?\n\nTo save without running now, press Cancel and set Scheduled run to Choose date and time.`)) event.preventDefault();
   });
 
   // Recipient rows.

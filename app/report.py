@@ -180,7 +180,7 @@ def _html(s: dict, priority_state: str, app_url: str, sender_email: str) -> str:
     tiles = _tiles(facts + [(str(s["average"]), "average score")])
     cards = "".join(_card(rank, lead) for rank, lead in enumerate(s["top"], start=1))
     return (
-        f'<div style="max-width:620px;color:{DARK}">'
+        f'<div style="max-width:620px;margin:0 auto;color:{DARK}">'
         f'<h1 style="margin:0 0 4px;font-size:22px">{s["total"]} new leads are ready</h1>'
         f'<div style="font-size:14px;color:{MUTED};margin-bottom:8px">Best first. Scores are out of 100.</div>'
         f'{tiles}'

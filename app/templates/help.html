@@ -32,7 +32,7 @@
   <h3>Check the status</h3>
   {{ shot("overview-summary", "Totals, schedule and credit forecast") }}
   <ol class="steps"><li>Totals: leads waiting to be sent, delivered and excluded, and credits used this Apollo cycle.</li>
-    <li>Whether the schedule is on, the next run, and who gets the email.</li>
+    <li>Whether the schedule is on, the scheduled run, and who gets the email.</li>
     <li>How long the credits last. <b>Green</b> means they last until they renew; <b>orange</b> means read the warning.</li></ol>
   <h3>Run things by hand</h3>
   {{ shot("overview-actions", "The four action buttons") }}
@@ -64,14 +64,14 @@
 {% elif section == 'settings' %}
 <section class="card" id="settings">
   <h2>Settings</h2>
-  <p class="callout"><b>Before you save:</b> with <b>Run automatically</b> ticked and <b>Next run</b> on <b>Run immediately</b>, saving asks to start a paid run. <b>Cancel</b> saves nothing. To save without running, choose a date and time.</p>
+  <p class="callout"><b>Before you save:</b> with <b>Run automatically</b> ticked and <b>Scheduled run</b> on <b>Run immediately</b>, saving asks to start a paid run. <b>Cancel</b> saves nothing. It normally shows <b>Choose date and time</b> with the booked date, so saving other changes starts nothing.</p>
   <h3>Schedule and recipients</h3>
   {{ shot("settings-schedule", "Schedule and recipient settings") }}
-  <ol class="steps"><li>Tick to run on a schedule.</li><li>Days between runs.</li><li>When the next run happens.</li>
+  <ol class="steps"><li>Tick to run on a schedule.</li><li>Days between runs.</li><li>When the scheduled run happens.</li>
     <li>Each recipient: an email address, then <b>Primary</b>, <b>CC</b> or <b>BCC</b>.</li><li>Add another recipient.</li></ol>
-  <h3>Pick a date for the next run</h3>
+  <h3>Change the date of the scheduled run</h3>
   {{ shot("settings-date", "Choosing the date and time") }}
-  <ol class="steps"><li>Choose <b>Choose date and time</b>.</li><li>Pick the date and the time. The time is in UTC; your local time appears underneath.</li></ol>
+  <ol class="steps"><li>Keep <b>Choose date and time</b> selected.</li><li>Pick the date and the time. The time is in UTC; your local time appears underneath.</li></ol>
   <h3>Limits</h3>
   {{ shot("settings-limits", "Lead and credit limits") }}
   <ol class="steps"><li>How many good leads you want from each run, up to 500. A run spends at most twice this many credits.</li>

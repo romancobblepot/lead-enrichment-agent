@@ -451,6 +451,7 @@ def test_lead_email_summary_counts_and_escapes():
     linked_text, linked = report.render(leads, "Arizona", "https://app.example")
     assert linked.index("Note for you: the attached spreadsheets and webapp link are at the bottom.") < linked.index("Top new leads") < linked.index("By state") < linked.index(">Your next steps<") and linked.count(">Open the lead app<") == 1
     assert "attached spreadsheet" in linked and "https://app.example" in linked_text
+    assert "max-width:620px;margin:0 auto" in rich
     assert "Open the lead app" not in rich and "password" not in rich
     signed_text, signed = report.render(leads, "Arizona", "https://app.example", "Sam <Sender>", "sam@example.com")
     assert "contact me at sam@example.com ASAP" in signed_text and signed_text.endswith("Sam <Sender>\nsam@example.com\n")
@@ -542,7 +543,7 @@ def test_next_run_dropdown(web):
             **{f"weight_{k}": 1 for k in DEFAULT_WEIGHTS}}
     db.set_setting("next_run_at", "2099-01-15T14:00:30+00:00")
     page = c.get("/settings").text
-    assert re.search(r'<option value="now" selected', page) and "Booked now: 15 Jan 2099" in page and 'value="2099-01-15T14:00"' in page
+    assert re.search(r'<option value="at" selected', page) and "Scheduled run" in page and 'value="2099-01-15T14:00"' in page
     keep = {**base, "next_run_mode": "at", "next_run_at": "2099-01-15T14:00", "next_run_at_was": "2099-01-15T14:00"}
     c.post("/settings", data=keep)
     assert db.settings()["next_run_at"] == "2099-01-15T14:00:30+00:00"  # untouched, seconds and all
@@ -551,6 +552,7 @@ def test_next_run_dropdown(web):
     assert "Choose a date and time" in c.post("/settings", data={**keep, "next_run_at": ""}).text
     c.post("/settings", data={**keep, "next_run_mode": "now"})
     assert db.settings()["next_run_at"] == ""
+    assert re.search(r'<option value="now" selected', c.get("/settings").text)  # nothing booked yet
     assert re.search(r'<option value="now" selected', c.get("/settings").text)
     # a page loaded while nothing was booked must not wipe a date booked since
     db.set_setting("next_run_at", "2099-05-01T00:00:00+00:00")

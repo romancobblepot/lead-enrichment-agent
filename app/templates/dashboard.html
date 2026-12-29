@@ -17,7 +17,7 @@
   <dl class="facts">
   <dt>Schedule</dt>
   <dd>
-    {% if settings.schedule_enabled == '1' %}on, every {{ settings.interval_days }} days; next run {{ (settings.next_run_at|clock ~ ' (UTC)') if settings.next_run_at else 'within a minute' }}
+    {% if settings.schedule_enabled == '1' %}on, every {{ settings.interval_days }} days; scheduled run {{ (settings.next_run_at|clock ~ ' (UTC)') if settings.next_run_at else 'within a minute' }}
     {% else %}off{% endif %}</dd>
   <dt>Recipients</dt>
   <dd>{{ recipients|join(', ') or 'none' }}

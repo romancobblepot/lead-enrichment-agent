@@ -17,11 +17,10 @@
         <label>Every (days) <input type="number" name="interval_days" min="1" max="365" value="{{ s.interval_days }}"></label>
         <input type="hidden" name="next_run_at_was" value="{{ s.next_run_at[:16] }}">
         <div>
-          <label>Next run <select name="next_run_mode" id="next-run-mode">
-            <option value="now" selected>Run immediately</option>
-            <option value="at">Choose date and time</option>
+          <label>Scheduled run <select name="next_run_mode" id="next-run-mode">
+            <option value="now" {{ 'selected' if not s.next_run_at }}>Run immediately</option>
+            <option value="at" {{ 'selected' if s.next_run_at }}>Choose date and time</option>
           </select></label>
-          {% if s.next_run_at %}<small>Booked now: {{ s.next_run_at|clock }} UTC {{ info("To keep this date, select Choose date and time before saving.") }}</small>{% endif %}
           <div id="next-run-when">
             {# the one field that is submitted; the script swaps it for separate date and time boxes #}
             <label id="next-run-plain">Date and time (UTC) <input type="datetime-local" name="next_run_at" value="{{ s.next_run_at[:16] }}"></label>

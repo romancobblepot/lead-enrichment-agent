@@ -368,14 +368,14 @@ def build_app(config: Config | None = None, apollo_factory=None, mailer_factory=
             mode = form.get("next_run_mode")
             next_run = "" if mode == "now" else str(form.get("next_run_at", "")).strip()
             if mode == "at" and not next_run:
-                return back("/settings", "Choose a date and time for the next run. Nothing was saved.")
+                return back("/settings", "Choose a date and time for the scheduled run. Nothing was saved.")
             changed = next_run != str(form.get("next_run_at_was", "")).strip()
             if next_run and changed:
                 parsed = datetime.fromisoformat(next_run)
                 next_run = parsed.isoformat(timespec="seconds") if parsed.tzinfo else \
                     parsed.isoformat(timespec="seconds") + "+00:00"
                 if datetime.fromisoformat(next_run) < datetime.now(timezone.utc):
-                    return back("/settings", "The next run date is in the past. Nothing was saved.")
+                    return back("/settings", "The scheduled run date is in the past. Nothing was saved.")
         except (KeyError, ValueError):
             return back("/settings", "A number or date is not valid. Nothing was saved.")
         if not (1 <= numbers["interval_days"] <= 365 and 1 <= numbers["leads_per_run"] <= 500
